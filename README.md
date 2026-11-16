@@ -49,10 +49,12 @@ They build `origin/main` of this repository with the bundle identifier and team 
 - `install-on-iphone.sh <device-id>` builds the app from a clean checkout in
   `~/Library/Application Support/Spendly` and installs it over the app on the iPhone. Your data
   stays. Get the device ID from `xcrun devicectl list devices`.
-- `setup-auto-reinstall.sh <device-id> [hour]` adds a launchd agent that runs the install script
-  every day at that hour (default 23). It installs again only when the installed build has 2 days
-  or less left. It logs to `~/Library/Application Support/Spendly/reinstall.log` and shows a macOS
-  notification for each install or failure.
+- `setup-auto-reinstall.sh <device-id>` adds a launchd agent that runs the install script every
+  30 minutes from 08:15 to 22:45. It installs again only when the installed build has 2 days or
+  less left. When the iPhone cannot be reached, it skips and tries again at the next run. It logs
+  to `~/Library/Application Support/Spendly/reinstall.log` and shows a macOS notification for each
+  install or failure, and when the build has less than 6 hours left and the iPhone cannot be
+  reached.
 
 The iPhone must be on the same network as the Mac, with **Connect via network** turned on for it in
 Xcode → Window → Devices and Simulators.

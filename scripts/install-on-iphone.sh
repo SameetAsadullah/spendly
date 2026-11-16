@@ -24,12 +24,19 @@ notify() { osascript -e "display notification \"$1\" with title \"Spendly reinst
 fail() { log "FAILED: $1"; notify "Failed: $1"; exit 1; }
 profile_field() { security cms -D -i "$1" 2>/dev/null | plutil -extract "$2" raw -o - - 2>/dev/null; }
 
-if (( DAYS_LEFT > 0 )) && [[ -f "$EXPIRES" ]]; then
-    hours_left=$(( ($(cat "$EXPIRES") - $(date +%s)) / 3600 ))
-    if (( hours_left > DAYS_LEFT * 24 )); then
-        log "installed build expires in $(( hours_left / 24 )) days, skipped"
-        exit 0
+hours_left=-1
+[[ -f "$EXPIRES" ]] && hours_left=$(( ($(cat "$EXPIRES") - $(date +%s)) / 3600 ))
+(( DAYS_LEFT > 0 && hours_left > DAYS_LEFT * 24 )) && exit 0
+
+# The agent runs every 30 minutes, so an iPhone that cannot be reached, for example when it is
+# locked and idle or on another network, is only logged. It notifies when the installed build has
+# less than 6 hours left.
+if ! xcrun devicectl device info details --device "$DEVICE" >/dev/null 2>&1; then
+    log "iPhone cannot be reached, skipped"
+    if [[ -f "$EXPIRES" ]] && (( hours_left < 6 )); then
+        notify "Spendly expires in $hours_left h. Unlock the iPhone on the same Wi-Fi as the Mac."
     fi
+    exit 0
 fi
 
 log "start"
