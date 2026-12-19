@@ -45,15 +45,13 @@ struct DashboardView: View {
                             statsRow(summary)
                             dailyCard(summary)
                             trendCard
+                            categoryTrendsCard
                             categoryCard(summary)
                             recentCard(summary)
                         }
                     }
 
-                    let openLoans = loans.filter { !$0.isSettled }
-                    if !openLoans.isEmpty {
-                        LoansOverviewCard(openLoans: openLoans, currency: currency)
-                    }
+                    loansCard
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 96)
@@ -490,6 +488,22 @@ struct DashboardView: View {
             )
         }
         .card()
+    }
+
+    @ViewBuilder
+    private var categoryTrendsCard: some View {
+        let report = CategoryTrends.report(for: expenses, month: month)
+        if !report.trends.isEmpty {
+            CategoryTrendsCard(report: report, month: month, currency: currency)
+        }
+    }
+
+    @ViewBuilder
+    private var loansCard: some View {
+        let openLoans = loans.filter { !$0.isSettled }
+        if !openLoans.isEmpty {
+            LoansOverviewCard(openLoans: openLoans, currency: currency)
+        }
     }
 
     private func recentCard(_ summary: MonthSummary) -> some View {
