@@ -4,6 +4,7 @@ import SwiftUI
 struct DashboardView: View {
     @Environment(\.selectTab) private var selectTab
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
+    @Query private var loans: [Loan]
     @AppStorage(AppSettings.currencyKey) private var currency = AppSettings.defaultCurrency
     @AppStorage(AppSettings.monthlyBudgetKey) private var storedMonthlyBudget = 0.0
     @AppStorage(AppSettings.hidesHeroAmountsKey) private var hidesAmounts = false
@@ -47,6 +48,11 @@ struct DashboardView: View {
                             categoryCard(summary)
                             recentCard(summary)
                         }
+                    }
+
+                    let openLoans = loans.filter { !$0.isSettled }
+                    if !openLoans.isEmpty {
+                        LoansOverviewCard(openLoans: openLoans, currency: currency)
                     }
                 }
                 .padding(.horizontal)
