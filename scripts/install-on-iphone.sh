@@ -46,8 +46,9 @@ hours_left=-1
 
 # The agent runs every 30 minutes, so an iPhone that cannot be reached, for example when it is
 # locked and idle or on another network, is only logged. It notifies when the installed build has
-# less than 6 hours left.
-if ! xcrun devicectl device info details --device "$DEVICE" >/dev/null 2>&1; then
+# less than 6 hours left. The time limit stops an iPhone that never answers, for example one
+# without its developer disk image.
+if ! xcrun devicectl --timeout 30 device info details --device "$DEVICE" >/dev/null 2>&1; then
     log "iPhone cannot be reached, skipped"
     if [[ -f "$EXPIRES" ]] && (( hours_left < 6 )); then
         notify "Spendly expires in $hours_left h. Unlock the iPhone on the same Wi-Fi as the Mac."
