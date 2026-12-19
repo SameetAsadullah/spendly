@@ -40,26 +40,39 @@ struct CategoryTrendTests {
         let trend = try #require(report.trends.first)
 
         #expect(report.dayCount == 20)
-        #expect(report.comparisonMonths == [calendar.startOfMonth(for: day(11, 1))])
+        #expect(report.comparisonMonth == calendar.startOfMonth(for: day(11, 1)))
         #expect(trend.current == 60)
         #expect(trend.baseline == 30)
         #expect(trend.change == 1)
     }
 
-    @Test func pastMonthComparesWholeMonths() throws {
+    @Test func pastMonthComparesWholeMonthWithTheMonthBefore() throws {
         let food = category("Food")
-        add(100, on: day(8, 10), to: food)
-        add(200, on: day(9, 28), to: food)
-        add(300, on: day(10, 2), to: food)
+        add(900, on: day(9, 10), to: food)
+        add(150, on: day(10, 2), to: food)
+        add(50, on: day(10, 30), to: food)
         add(100, on: day(11, 30), to: food)
 
         let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(11, 1), now: day(12, 20), calendar: calendar)
         let trend = try #require(report.trends.first)
 
         #expect(report.dayCount == nil)
-        #expect(report.comparisonMonths.count == 3)
+        #expect(report.comparisonMonth == calendar.startOfMonth(for: day(10, 1)))
         #expect(trend.baseline == 200)
         #expect(trend.change == -0.5)
+    }
+
+    @Test func emptyEarlierMonthsDoNotLowerTheComparison() throws {
+        let transport = category("Transport")
+        add(1, on: day(9, 29), to: category("Food"))
+        add(100, on: day(11, 10), to: transport)
+        add(150, on: day(12, 10), to: transport)
+
+        let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
+        let trend = try #require(report.trends.first { $0.category.name == "Transport" })
+
+        #expect(trend.baseline == 100)
+        #expect(trend.change == 0.5)
     }
 
     @Test func subcategoriesCountTowardTheirMainCategoryAndSortBySpending() throws {
@@ -75,7 +88,7 @@ struct CategoryTrendTests {
 
         #expect(report.trends.map(\.category.name) == ["Food", "Travel"])
         #expect(report.trends.first?.current == 25)
-        #expect(report.comparisonMonths.isEmpty)
+        #expect(report.comparisonMonth == nil)
         #expect(report.trends.first?.change == nil)
     }
 

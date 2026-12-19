@@ -32,8 +32,8 @@ struct CategoryTrendsCard: View {
                     }
                 }
             }
-            if !report.comparisonMonths.isEmpty {
-                Text("Red means you spend more than usual, green means less. Tap a category to see its months.")
+            if report.comparisonMonth != nil {
+                Text("Red means you spent more than last month, green means less. Tap a category to see its months.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -42,16 +42,18 @@ struct CategoryTrendsCard: View {
     }
 
     private var subtitle: String {
-        guard let first = report.comparisonMonths.first, let last = report.comparisonMonths.last else {
+        guard let previous = report.comparisonMonth else {
             return "Not enough history to compare yet"
         }
-        let monthName = { (date: Date) in date.formatted(.dateTime.month(.abbreviated)) }
-        let range = first == last ? monthName(first) : "\(monthName(first))–\(monthName(last))"
         guard let dayCount = report.dayCount else {
-            return "\(month.formatted(.dateTime.month(.wide))) against \(range)"
+            let name = { (date: Date) in date.formatted(.dateTime.month(.wide)) }
+            return "\(name(month)) against \(name(previous))"
         }
-        let days = dayCount == 1 ? "\(monthName(month)) 1" : "\(monthName(month)) 1–\(dayCount)"
-        return "\(days) against the same days of \(range)"
+        let days = { (date: Date) in
+            let name = date.formatted(.dateTime.month(.abbreviated))
+            return dayCount == 1 ? "\(name) 1" : "\(name) 1–\(dayCount)"
+        }
+        return "\(days(month)) against \(days(previous))"
     }
 }
 
@@ -152,6 +154,6 @@ private struct ChangeBadge: View {
         if trend.isNew { return "new this month" }
         guard let change = trend.change else { return "nothing to compare with" }
         if abs(change) < CategoryTrends.steadyThreshold { return "steady" }
-        return "\(change > 0 ? "up" : "down") \(percent(change)) against usual"
+        return "\(change > 0 ? "up" : "down") \(percent(change)) against last month"
     }
 }

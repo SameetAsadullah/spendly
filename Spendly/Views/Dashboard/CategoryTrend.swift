@@ -8,7 +8,7 @@ struct CategoryTrend: Identifiable {
     let months: [MonthTotal]
     /// Spending in the shown month, up to today when it is the current month.
     let current: Decimal
-    /// Average spending in the same days of the comparison months; nil when there are no such months.
+    /// Spending in the same days of the month before; nil when there is no data for that month.
     let baseline: Decimal?
 
     var id: PersistentIdentifier { category.persistentModelID }
@@ -24,20 +24,20 @@ struct CategoryTrend: Identifiable {
 
 struct CategoryTrendReport {
     let trends: [CategoryTrend]
-    /// The months the shown month is compared with, oldest first.
-    let comparisonMonths: [Date]
+    /// The month before the shown month, or nil when no expenses were recorded before the shown month.
+    let comparisonMonth: Date?
     /// The number of days of each month that count, or nil when whole months count.
     let dayCount: Int?
 }
 
 enum CategoryTrends {
     static let monthCount = 6
-    static let comparisonCount = 3
     /// Changes smaller than this count as steady.
     static let steadyThreshold = 0.05
 
     /// Main categories with spending in the last `monthCount` months, sorted by spending in the shown month.
-    /// Comparison months before the first recorded expense are left out, so a new install does not look like a rise.
+    /// Each is compared with the same days of the month before. A longer average would count months the
+    /// user barely logged as zero spending and show false rises.
     static func report(
         for expenses: [Expense],
         month: Date,
@@ -51,11 +51,8 @@ enum CategoryTrends {
             : nil
 
         let firstMonth = expenses.map(\.date).min().map { calendar.startOfMonth(for: $0) }
-        let comparisonMonths: [Date] = (1...comparisonCount).reversed().compactMap { offset in
-            guard let candidate = calendar.date(byAdding: .month, value: -offset, to: shownMonth),
-                  let firstMonth, candidate >= firstMonth else { return nil }
-            return candidate
-        }
+        let comparisonMonth = calendar.date(byAdding: .month, value: -1, to: shownMonth)
+            .flatMap { candidate in firstMonth.flatMap { candidate >= $0 ? candidate : nil } }
 
         func window(_ start: Date) -> DateInterval {
             let whole = calendar.monthInterval(for: start)
@@ -64,7 +61,7 @@ enum CategoryTrends {
         }
 
         let shownWindow = window(shownMonth)
-        let comparisonWindows = comparisonMonths.map(window)
+        let comparisonWindow = comparisonMonth.map(window)
         let byCategory = Dictionary(grouping: expenses.filter { $0.category != nil }) {
             $0.category!.mainCategory.persistentModelID
         }
@@ -76,9 +73,7 @@ enum CategoryTrends {
             func sum(_ interval: DateInterval) -> Decimal {
                 items.filter { interval.containsHalfOpen($0.date) }.reduce(0) { $0 + $1.amount }
             }
-            let baseline: Decimal? = comparisonWindows.isEmpty
-                ? nil
-                : comparisonWindows.reduce(0) { $0 + sum($1) } / Decimal(comparisonWindows.count)
+            let baseline = comparisonWindow.map(sum)
             return CategoryTrend(category: category, months: months, current: sum(shownWindow), baseline: baseline)
         }
         .sorted { lhs, rhs in
@@ -89,6 +84,6 @@ enum CategoryTrends {
             return lhs.category.name < rhs.category.name
         }
 
-        return CategoryTrendReport(trends: trends, comparisonMonths: comparisonMonths, dayCount: dayCount)
+        return CategoryTrendReport(trends: trends, comparisonMonth: comparisonMonth, dayCount: dayCount)
     }
 }
