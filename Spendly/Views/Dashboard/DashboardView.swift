@@ -47,11 +47,14 @@ struct DashboardView: View {
                             trendCard
                             categoryTrendsCard
                             categoryCard(summary)
+                            loansCard
                             recentCard(summary)
                         }
                     }
 
-                    loansCard
+                    if expenses.isEmpty || summary.count == 0 {
+                        loansCard
+                    }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 96)
