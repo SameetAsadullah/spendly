@@ -42,4 +42,40 @@ struct MigrationTests {
         #expect(expenses.first { $0.title == "Lunch" }?.category?.name == "Food & Dining")
         #expect(expenses.first { $0.title == "Loose change" }?.category == nil)
     }
+
+    @Test func v2StoreKeepsSubcategoriesAndOpensWithNoLoans() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "v2-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        do {
+            let v2 = try ModelContainer(
+                for: Schema(versionedSchema: SpendlySchemaV2.self),
+                configurations: ModelConfiguration(url: url)
+            )
+            let context = v2.mainContext
+            let food = SpendlySchemaV2.ExpenseCategory(name: "Food & Dining", colorHex: "#FF6B6B")
+            let coffee = SpendlySchemaV2.ExpenseCategory(name: "Coffee")
+            context.insert(food)
+            context.insert(coffee)
+            coffee.parent = food
+            let latte = SpendlySchemaV2.Expense(title: "Latte", amount: Decimal(string: "4.50")!)
+            context.insert(latte)
+            latte.category = coffee
+            try context.save()
+        }
+
+        let v3 = try ModelContainer.spendly(url: url)
+        let context = v3.mainContext
+        let expenses = try context.fetch(FetchDescriptor<Expense>())
+        let categories = try context.fetch(FetchDescriptor<ExpenseCategory>())
+
+        #expect(expenses.count == 1)
+        #expect(expenses.first?.category?.path == "Food & Dining › Coffee")
+        #expect(categories.count == 2)
+        #expect(try context.fetch(FetchDescriptor<Loan>()).isEmpty)
+
+        context.insert(Loan(person: "Test", amount: 10))
+        try context.save()
+        #expect(try context.fetchCount(FetchDescriptor<Loan>()) == 1)
+    }
 }
