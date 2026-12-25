@@ -57,4 +57,28 @@ struct LoanTests {
         loan.settledAt = now
         #expect(!loan.isOverdue(now: now))
     }
+
+    @Test func raisingTheAmountReopensASettledLoan() throws {
+        let loan = Loan(person: "A", amount: 40)
+        context.insert(loan)
+        loan.record(LoanPayment(amount: 40), in: context)
+
+        loan.changeAmount(to: 55)
+        #expect(loan.remaining == 15)
+        #expect(!loan.isSettled)
+
+        loan.changeAmount(to: 40)
+        #expect(loan.isSettled)
+    }
+
+    @Test func aLoanMarkedSettledStaysSettledWhenTheAmountDoesNotGoUp() {
+        let loan = Loan(person: "A", amount: 90)
+        context.insert(loan)
+        loan.settledAt = Date(timeIntervalSince1970: 1_800_000_000)
+
+        loan.changeAmount(to: 90)
+        loan.changeAmount(to: 70)
+
+        #expect(loan.settledAt == Date(timeIntervalSince1970: 1_800_000_000))
+    }
 }

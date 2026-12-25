@@ -177,6 +177,18 @@ extension Loan {
         }
     }
 
+    /// Sets the amount and keeps the settled state true to it. A loan that was marked as settled
+    /// with money left stays settled unless the amount goes up.
+    func changeAmount(to newAmount: Decimal, now: Date = .now) {
+        let isRaised = newAmount > amount
+        amount = newAmount
+        if remaining <= 0 {
+            settledAt = settledAt ?? now
+        } else if isRaised {
+            settledAt = nil
+        }
+    }
+
     /// Removes a payment. A settled loan reopens when money is left after that.
     func remove(_ payment: LoanPayment, in context: ModelContext) {
         payments?.removeAll { $0 == payment }

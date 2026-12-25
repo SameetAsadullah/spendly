@@ -44,7 +44,9 @@ struct LoanEditorView: View {
 
     private var amount: Decimal? { AmountParser.parse(amountText) }
     private var trimmedPerson: String { person.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isValid: Bool { (amount ?? 0) > 0 && !trimmedPerson.isEmpty }
+    private var paid: Decimal { editingLoan?.paid ?? 0 }
+    private var isBelowPaid: Bool { amount.map { $0 < paid } ?? false }
+    private var isValid: Bool { (amount ?? 0) > 0 && !isBelowPaid && !trimmedPerson.isEmpty }
 
     /// People from earlier loans, most recent first, without the one already typed.
     private var recentPeople: [String] {
@@ -206,6 +208,13 @@ struct LoanEditorView: View {
             .padding(.vertical, 6)
             .contentShape(Rectangle())
             .onTapGesture { amountFocused = true }
+        } footer: {
+            if isBelowPaid {
+                Text("\(paid.formattedCurrency(currency)) is already paid. The amount cannot be lower than that.")
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+            }
         }
         .listRowBackground(Color.clear)
     }
@@ -232,7 +241,7 @@ struct LoanEditorView: View {
     }
 
     private func save() {
-        guard let amount, amount > 0, !trimmedPerson.isEmpty else { return }
+        guard isValid, let amount else { return }
         let target: Loan
         if let editingLoan {
             target = editingLoan
@@ -241,16 +250,13 @@ struct LoanEditorView: View {
             context.insert(target)
         }
         target.direction = direction
-        target.amount = amount
         target.person = trimmedPerson
         target.purpose = purpose.trimmingCharacters(in: .whitespacesAndNewlines)
         target.date = date
         target.dueDate = hasDueDate ? dueDate : nil
         target.reminder = hasDueDate ? reminder : .none
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        if target.remaining <= 0, target.settledAt == nil {
-            target.settledAt = .now
-        }
+        target.changeAmount(to: amount)
         try? context.save()
         Task { await LoanReminders.schedule(for: target, currency: currency) }
         dismiss()
