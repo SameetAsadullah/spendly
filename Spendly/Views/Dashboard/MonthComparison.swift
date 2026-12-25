@@ -19,8 +19,8 @@ struct MonthComparison {
 
         func window(_ start: Date) -> DateInterval {
             let whole = calendar.monthInterval(for: start)
-            guard let dayCount, let end = calendar.date(byAdding: .day, value: dayCount, to: start) else { return whole }
-            return DateInterval(start: start, end: min(end, whole.end))
+            guard dayCount != nil else { return whole }
+            return PeriodUnit.month.sameDays(of: whole, asOf: now, calendar: calendar)
         }
 
         self.month = start

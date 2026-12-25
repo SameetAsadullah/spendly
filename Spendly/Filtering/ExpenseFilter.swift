@@ -264,7 +264,11 @@ extension ExpenseFilter {
     }
 
     mutating func restrict(toMonthOf date: Date, calendar: Calendar = .current) {
-        let interval = calendar.monthInterval(for: date)
+        restrict(to: calendar.monthInterval(for: date))
+    }
+
+    /// `interval` must start and end at midnight.
+    mutating func restrict(to interval: DateInterval) {
         datePreset = .custom
         customStart = interval.start
         customEnd = interval.end.addingTimeInterval(-1)
