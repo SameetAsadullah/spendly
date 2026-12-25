@@ -126,7 +126,7 @@ struct StatTile: View {
         .card(padding: Theme.Spacing.tile)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value)
+        .accessibilityValue(value == Decimal.hiddenAmount ? "Amount hidden" : value)
     }
 }
 

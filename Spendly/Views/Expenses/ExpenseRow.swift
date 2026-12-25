@@ -7,6 +7,7 @@ struct ExpenseRow: View {
     var showsDay = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         let isLarge = dynamicTypeSize.isAccessibilitySize
@@ -58,7 +59,7 @@ struct ExpenseRow: View {
 
     private func amountAndDate(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 3) {
-            Text(expense.amount.formattedCurrency(currency))
+            Text(expense.amount.formattedCurrency(currency, hidden: hidesAmounts))
                 .font(.body.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Color.primary)

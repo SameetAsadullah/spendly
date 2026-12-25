@@ -3,6 +3,7 @@ import SwiftUI
 /// Open loan totals on the Overview, with the most overdue loan if there is one.
 struct LoansOverviewCard: View {
     @Environment(\.selectTab) private var selectTab
+    @Environment(\.hidesAmounts) private var hidesAmounts
     let openLoans: [Loan]
     let currency: String
 
@@ -67,7 +68,7 @@ struct LoansOverviewCard: View {
             Label(direction.sectionTitle, systemImage: direction.icon)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(direction.tint)
-            Text(total(direction).formattedCurrency(currency))
+            Text(total(direction).formattedCurrency(currency, hidden: hidesAmounts))
                 .font(.tileAmount)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -82,7 +83,7 @@ struct LoansOverviewCard: View {
 
     private func overdueText(_ loan: Loan, days: Int) -> AttributedString {
         let dayText = "\(days) \(days == 1 ? "day" : "days")"
-        let amount = loan.remaining.formattedCurrency(currency)
+        let amount = loan.remaining.formattedCurrency(currency, hidden: hidesAmounts)
         var name = AttributedString(loan.displayPerson)
         name.font = .footnote.weight(.semibold)
         switch loan.direction {

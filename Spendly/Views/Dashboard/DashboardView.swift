@@ -7,7 +7,7 @@ struct DashboardView: View {
     @Query private var loans: [Loan]
     @AppStorage(AppSettings.currencyKey) private var currency = AppSettings.defaultCurrency
     @AppStorage(AppSettings.monthlyBudgetKey) private var storedMonthlyBudget = 0.0
-    @AppStorage(AppSettings.hidesHeroAmountsKey) private var hidesAmounts = false
+    @AppStorage(AppSettings.hidesHeroAmountsKey) private var prefersHiddenAmounts = false
 
     @State private var month: Date
     @State private var editorRoute: ExpenseEditorRoute?
@@ -18,6 +18,9 @@ struct DashboardView: View {
     }
 
     private var monthlyBudget: Decimal { Decimal(roundTripping: storedMonthlyBudget) }
+
+    /// The eye button sits on the hero, which only shows with expenses.
+    private var hidesAmounts: Bool { prefersHiddenAmounts && !expenses.isEmpty }
 
     private var isCurrentMonth: Bool {
         Calendar.current.isDate(month, equalTo: .now, toGranularity: .month)
@@ -58,6 +61,8 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 96)
+                // Inside the stack, so pushed screens keep their amounts.
+                .environment(\.hidesAmounts, hidesAmounts)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Overview")
@@ -130,7 +135,7 @@ struct DashboardView: View {
                 }
             }
 
-            Text(heroAmount(summary.total))
+            Text(summary.total.formattedCurrency(currency, hidden: hidesAmounts))
                 .font(.heroAmount)
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())
@@ -169,7 +174,7 @@ struct DashboardView: View {
         HStack(spacing: 6) {
             Text(isCurrentMonth ? "Spent this month" : "Spent in \(month.formatted(.dateTime.month(.wide)))")
             Button {
-                withAnimation(.snappy) { hidesAmounts.toggle() }
+                withAnimation(.snappy) { prefersHiddenAmounts.toggle() }
             } label: {
                 Image(systemName: hidesAmounts ? "eye.slash" : "eye")
                     .contentTransition(.symbolEffect(.replace))
@@ -181,10 +186,6 @@ struct DashboardView: View {
         }
         .font(.subheadline.weight(.medium))
         .foregroundStyle(.white.opacity(0.85))
-    }
-
-    private func heroAmount(_ value: Decimal) -> String {
-        hidesAmounts ? "••••••" : value.formattedCurrency(currency)
     }
 
     @ViewBuilder
@@ -217,11 +218,11 @@ struct DashboardView: View {
                 HStack {
                     budgetStatus(remaining: remaining, isOver: isOver)
                     Spacer(minLength: 8)
-                    Text("of \(heroAmount(monthlyBudget))")
+                    Text("of \(monthlyBudget.formattedCurrency(currency, hidden: hidesAmounts))")
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     budgetStatus(remaining: remaining, isOver: isOver)
-                    Text("of \(heroAmount(monthlyBudget))")
+                    Text("of \(monthlyBudget.formattedCurrency(currency, hidden: hidesAmounts))")
                 }
             }
             .font(.caption)
@@ -232,10 +233,10 @@ struct DashboardView: View {
     @ViewBuilder
     private func budgetStatus(remaining: Decimal, isOver: Bool) -> some View {
         if isOver {
-            Label("\(heroAmount(-remaining)) over budget", systemImage: "exclamationmark.triangle.fill")
+            Label("\((-remaining).formattedCurrency(currency, hidden: hidesAmounts)) over budget", systemImage: "exclamationmark.triangle.fill")
                 .fontWeight(.semibold)
         } else {
-            Text("\(heroAmount(remaining)) left")
+            Text("\(remaining.formattedCurrency(currency, hidden: hidesAmounts)) left")
                 .fontWeight(.semibold)
         }
     }
@@ -251,11 +252,11 @@ struct DashboardView: View {
                     HStack {
                         Text(previousMonth, format: .dateTime.month(.wide))
                         Spacer(minLength: 8)
-                        Text(heroAmount(summary.previousTotal)).monospacedDigit()
+                        Text(summary.previousTotal.formattedCurrency(currency, hidden: hidesAmounts)).monospacedDigit()
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(previousMonth, format: .dateTime.month(.wide))
-                        Text(heroAmount(summary.previousTotal)).monospacedDigit()
+                        Text(summary.previousTotal.formattedCurrency(currency, hidden: hidesAmounts)).monospacedDigit()
                     }
                 }
                 .font(.caption)
@@ -276,9 +277,9 @@ struct DashboardView: View {
     private func statsRow(_ summary: MonthSummary) -> some View {
         StatTileRow {
             StatTile(icon: "list.bullet", value: "\(summary.count)", label: "Expenses")
-            StatTile(icon: "calendar", value: summary.dailyAverage.formattedCurrency(currency, fractionDigits: 0),
+            StatTile(icon: "calendar", value: summary.dailyAverage.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts),
                      label: "Daily average", tint: .orange)
-            StatTile(icon: "arrow.up.circle", value: (summary.largest?.amount ?? 0).formattedCurrency(currency, fractionDigits: 0),
+            StatTile(icon: "arrow.up.circle", value: (summary.largest?.amount ?? 0).formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts),
                      label: "Largest", tint: summary.largest?.category?.color ?? Theme.uncategorized)
         }
     }
@@ -372,7 +373,7 @@ struct DashboardView: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color.primary)
                     Spacer(minLength: 8)
-                    Text(slice.total.formattedCurrency(currency))
+                    Text(slice.total.formattedCurrency(currency, hidden: hidesAmounts))
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(Color.primary)
@@ -384,11 +385,11 @@ struct DashboardView: View {
                     BudgetBar(progress: progress, tint: slice.color, height: 6)
                         .padding(.top, 2)
                     if progress > 1 {
-                        Text("\((slice.total - budget).formattedCurrency(currency)) over \(budget.formattedCurrency(currency, fractionDigits: 0))")
+                        Text("\((slice.total - budget).formattedCurrency(currency, hidden: hidesAmounts)) over \(budget.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts))")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.red)
                     } else {
-                        Text("\(progress.formatted(.percent.precision(.fractionLength(0)))) of \(budget.formattedCurrency(currency, fractionDigits: 0))")
+                        Text("\(progress.formatted(.percent.precision(.fractionLength(0)))) of \(budget.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -440,7 +441,7 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Text(sub.total.formattedCurrency(currency))
+            Text(sub.total.formattedCurrency(currency, hidden: hidesAmounts))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Color.primary)
@@ -473,7 +474,7 @@ struct DashboardView: View {
     private var trendCard: some View {
         let totals = MonthlyTrend.totals(for: expenses, monthsEndingAt: month, count: 6)
         let average = MonthlyTrend.average(of: totals, history: expenses)
-        let subtitle = average.map { "Average \($0.formattedCurrency(currency, fractionDigits: 0)) a month" }
+        let subtitle = average.map { "Average \($0.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts)) a month" }
             ?? "Not enough history for an average yet"
 
         return VStack(alignment: .leading, spacing: 14) {

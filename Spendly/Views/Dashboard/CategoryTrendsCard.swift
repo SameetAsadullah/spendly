@@ -54,9 +54,12 @@ struct CategoryTrendsCard: View {
 }
 
 private struct CategoryTrendRow: View {
+    @Environment(\.hidesAmounts) private var hidesAmounts
     let trend: CategoryTrend
     let currency: String
     let isPartial: Bool
+
+    private var amount: String { trend.current.formattedCurrency(currency, hidden: hidesAmounts) }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -65,7 +68,7 @@ private struct CategoryTrendRow: View {
                 Text(trend.category.name)
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                Text(isPartial ? "\(trend.current.formattedCurrency(currency)) so far" : trend.current.formattedCurrency(currency))
+                Text(isPartial ? "\(amount) so far" : amount)
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -78,7 +81,7 @@ private struct CategoryTrendRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(trend.category.name)
-        .accessibilityValue("\(trend.current.formattedCurrency(currency)), \(ChangeBadge.spokenChange(trend))")
+        .accessibilityValue("\(hidesAmounts ? "Amount hidden" : amount), \(ChangeBadge.spokenChange(trend))")
         .accessibilityHint("Shows the category's months")
     }
 }

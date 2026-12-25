@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct CategoryDonutChart: View {
+    @Environment(\.hidesAmounts) private var hidesAmounts
     let slices: [CategorySlice]
     let total: Decimal
     let currency: String
@@ -36,6 +37,7 @@ struct CategoryDonutChart: View {
             }
             .chartLegend(.hidden)
             .chartAngleSelection(value: $selectedAngle)
+            .accessibilityHidden(hidesAmounts)
 
             VStack(spacing: 2) {
                 if let selected {
@@ -43,7 +45,7 @@ struct CategoryDonutChart: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Text(selected.total.formattedCurrency(currency))
+                    Text(selected.total.formattedCurrency(currency, hidden: hidesAmounts))
                         .font(.headline)
                     Text((selected.total / max(total, 1)).doubleValue.formatted(.percent.precision(.fractionLength(0))))
                         .font(.caption2.weight(.semibold))
@@ -52,7 +54,7 @@ struct CategoryDonutChart: View {
                     Text("Total")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(total.formattedCurrency(currency))
+                    Text(total.formattedCurrency(currency, hidden: hidesAmounts))
                         .font(.system(.title3, design: .rounded, weight: .bold))
                     Text("Tap a slice")
                         .font(.caption2)
@@ -71,6 +73,7 @@ struct CategoryDonutChart: View {
 }
 
 struct DailySpendingChart: View {
+    @Environment(\.hidesAmounts) private var hidesAmounts
     let daily: [DailyTotal]
     let interval: DateInterval
     let average: Decimal
@@ -99,7 +102,7 @@ struct DailySpendingChart: View {
                 .cornerRadius(3)
             }
             if average > 0 {
-                AverageRule(label: "Daily average", average: average, currency: currency)
+                AverageRule(label: "Daily average", average: average, currency: currency, hidden: hidesAmounts)
             }
         }
         .chartXScale(domain: interval.start...interval.end)
@@ -108,12 +111,14 @@ struct DailySpendingChart: View {
                 AxisValueLabel(format: .dateTime.day(), centered: true)
             }
         }
-        .currencyYAxis(currency)
+        .currencyYAxis(currency, isVisible: !hidesAmounts)
+        .accessibilityHidden(hidesAmounts)
         .frame(height: 190)
     }
 }
 
 struct MonthlyTrendChart: View {
+    @Environment(\.hidesAmounts) private var hidesAmounts
     enum Style {
         /// Overview card: no axis, no average, value above the selected bar.
         case compact
@@ -144,7 +149,7 @@ struct MonthlyTrendChart: View {
                 .cornerRadius(4)
                 .annotation(position: .top) {
                     if style == .compact, isHighlighted, item.total > 0 {
-                        Text(item.total.formattedCurrency(currency, fractionDigits: 0))
+                        Text(item.total.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts))
                             .font(.caption2.weight(.semibold))
                             .monospacedDigit()
                     }
@@ -159,7 +164,8 @@ struct MonthlyTrendChart: View {
                 AxisValueLabel(format: .dateTime.month(totals.count > 6 ? .narrow : .abbreviated), centered: true)
             }
         }
-        .compactCurrencyYAxis(currency, isVisible: style == .detailed)
+        .compactCurrencyYAxis(currency, isVisible: style == .detailed && !hidesAmounts)
+        .accessibilityHidden(hidesAmounts)
         .frame(height: height)
     }
 }
@@ -201,13 +207,14 @@ struct AverageRule: ChartContent {
     let label: String
     let average: Decimal
     let currency: String
+    var hidden = false
 
     var body: some ChartContent {
         RuleMark(y: .value(label, average.doubleValue))
             .foregroundStyle(Color.orange)
             .lineStyle(Theme.averageLineStyle)
             .annotation(position: .top, alignment: .leading) {
-                Text("avg \(average.formattedCurrency(currency, fractionDigits: 0))")
+                Text("avg \(average.formattedCurrency(currency, fractionDigits: 0, hidden: hidden))")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.orange)
             }
@@ -235,13 +242,15 @@ extension View {
         }
     }
 
-    func currencyYAxis(_ currency: String) -> some View {
+    func currencyYAxis(_ currency: String, isVisible: Bool = true) -> some View {
         chartYAxis {
-            AxisMarks(position: .trailing) { value in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let amount = value.as(Double.self) {
-                        Text(amount, format: .currency(code: currency).precision(.fractionLength(0)))
+            if isVisible {
+                AxisMarks(position: .trailing) { value in
+                    AxisGridLine()
+                    AxisValueLabel {
+                        if let amount = value.as(Double.self) {
+                            Text(amount, format: .currency(code: currency).precision(.fractionLength(0)))
+                        }
                     }
                 }
             }
