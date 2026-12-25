@@ -37,11 +37,12 @@ enum CSVExporter {
 }
 
 struct CSVDocument: Transferable {
-    let csv: String
+    /// Builds the text only when the user shares. Model objects stay on the main actor.
+    let csv: @MainActor () -> String
     let fileName: String
 
     init(expenses: [Expense], currency: String, fileName: String = "Expenses") {
-        self.csv = CSVExporter.csv(for: expenses, currency: currency)
+        self.csv = { CSVExporter.csv(for: expenses, currency: currency) }
         let stamp = Date.now.formatted(.iso8601.year().month().day())
         self.fileName = "\(fileName)-\(stamp).csv"
     }
@@ -49,7 +50,7 @@ struct CSVDocument: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .commaSeparatedText) { document in
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(document.fileName)
-            try document.csv.write(to: url, atomically: true, encoding: .utf8)
+            try await document.csv().write(to: url, atomically: true, encoding: .utf8)
             return SentTransferredFile(url)
         }
     }
