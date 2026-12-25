@@ -145,7 +145,7 @@ struct ExpenseEditorView: View {
             .confirmationDialog("Delete this expense?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive, action: deleteExpense)
             } message: {
-                Text("This cannot be undone.")
+                Text(editingExpense?.recurrence == .never ? "This cannot be undone." : "This also stops the repeat. It cannot be undone.")
             }
             .onAppear {
                 if case .new = route, category == nil {

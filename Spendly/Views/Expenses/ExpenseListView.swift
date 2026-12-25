@@ -122,6 +122,10 @@ struct ExpenseListView: View {
             presenting: pendingDelete
         ) { expense in
             Button("Delete \(expense.displayTitle)", role: .destructive) { delete(expense) }
+        } message: { expense in
+            if expense.recurrence != .never {
+                Text("This also stops the repeat.")
+            }
         }
     }
 
@@ -212,13 +216,15 @@ struct ExpenseListView: View {
         } label: {
             ExpenseRow(expense: expense, currency: currency, showsDay: filter.sort.grouping != .day)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // The first action sits at the screen edge, so the order reads Edit, Duplicate, Delete.
-            Button(role: .destructive) {
-                delete(expense)
+            // Not a destructive role: that removes the row before the user confirms.
+            Button {
+                pendingDelete = expense
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+            .tint(.red)
             Button {
                 editorRoute = .duplicate(expense)
             } label: {
