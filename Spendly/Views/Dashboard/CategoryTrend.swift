@@ -10,6 +10,8 @@ struct CategoryTrend: Identifiable {
     let current: Decimal
     /// Spending in the same days of the month before; nil when there is no data for that month.
     let baseline: Decimal?
+    /// Whether the month before has spending in this category on any day, not only the compared ones.
+    let hasPreviousMonthSpending: Bool
 
     var id: PersistentIdentifier { category.persistentModelID }
 
@@ -19,7 +21,7 @@ struct CategoryTrend: Identifiable {
         return ((current - baseline) / baseline).doubleValue
     }
 
-    var isNew: Bool { baseline == 0 && current > 0 }
+    var isNew: Bool { baseline != nil && !hasPreviousMonthSpending && current > 0 }
 }
 
 struct CategoryTrendReport {
@@ -61,7 +63,8 @@ enum CategoryTrends {
                 items.filter { interval.containsHalfOpen($0.date) }.reduce(0) { $0 + $1.amount }
             }
             let baseline = comparisonMonth.map { _ in sum(comparison.previousWindow) }
-            return CategoryTrend(category: category, months: months, current: sum(comparison.window), baseline: baseline)
+            return CategoryTrend(category: category, months: months, current: sum(comparison.window), baseline: baseline,
+                                 hasPreviousMonthSpending: items.contains { previousMonth.containsHalfOpen($0.date) })
         }
         .sorted { lhs, rhs in
             if lhs.current != rhs.current { return lhs.current > rhs.current }

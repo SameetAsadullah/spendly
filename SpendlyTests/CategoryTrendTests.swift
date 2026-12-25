@@ -104,6 +104,19 @@ struct CategoryTrendTests {
         #expect(report.trends.first { $0.category.name == "Food" }?.change == -1)
     }
 
+    @Test func aCategoryWithSpendingLaterInThePreviousMonthIsNotNew() throws {
+        let rent = category("Rent")
+        add(10, on: day(11, 2), to: category("Food"))
+        add(900, on: day(11, 28), to: rent)
+        add(900, on: day(12, 1), to: rent)
+
+        let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
+        let trend = try #require(report.trends.first { $0.category.name == "Rent" })
+
+        #expect(!trend.isNew)
+        #expect(trend.change == nil)
+    }
+
     @Test func theComparedDaysExistInBothMonths() throws {
         add(40, on: day(11, 30), to: category("Food"))
 

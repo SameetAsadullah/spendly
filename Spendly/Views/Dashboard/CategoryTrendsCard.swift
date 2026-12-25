@@ -151,7 +151,9 @@ private struct ChangeBadge: View {
 
     static func spokenChange(_ trend: CategoryTrend) -> String {
         if trend.isNew { return "new this month" }
-        guard let change = trend.change else { return "nothing to compare with" }
+        guard let change = trend.change else {
+            return trend.hasPreviousMonthSpending ? "nothing in the same days of last month" : "nothing to compare with"
+        }
         if abs(change) < CategoryTrends.steadyThreshold { return "steady" }
         return "\(change > 0 ? "up" : "down") \(percent(change)) against last month"
     }
