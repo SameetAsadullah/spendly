@@ -103,4 +103,26 @@ struct CategoryTrendTests {
         #expect(report.trends.first { $0.category.name == "Gifts" }?.isNew == true)
         #expect(report.trends.first { $0.category.name == "Food" }?.change == -1)
     }
+
+    @Test func theComparedDaysExistInBothMonths() throws {
+        add(40, on: day(11, 30), to: category("Food"))
+
+        let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 31), calendar: calendar)
+
+        #expect(report.comparison.lastDay(in: day(12, 1)) == 31)
+        #expect(report.comparison.lastDay(in: day(11, 1)) == 30)
+    }
+
+    @Test func anEmptyPreviousMonthGivesNothingToCompare() throws {
+        let food = category("Food")
+        add(40, on: day(10, 4), to: food)
+        add(25, on: day(12, 4), to: food)
+
+        let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
+        let trend = try #require(report.trends.first)
+
+        #expect(report.comparisonMonth == nil)
+        #expect(!trend.isNew)
+        #expect(trend.change == nil)
+    }
 }

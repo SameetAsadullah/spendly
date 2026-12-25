@@ -45,15 +45,11 @@ struct CategoryTrendsCard: View {
         guard let previous = report.comparisonMonth else {
             return "Not enough history to compare yet"
         }
-        guard let dayCount = report.dayCount else {
+        guard report.dayCount != nil else {
             let name = { (date: Date) in date.formatted(.dateTime.month(.wide)) }
             return "\(name(month)) against \(name(previous))"
         }
-        let days = { (date: Date) in
-            let name = date.formatted(.dateTime.month(.abbreviated))
-            return dayCount == 1 ? "\(name) 1" : "\(name) 1–\(dayCount)"
-        }
-        return "\(days(month)) against \(days(previous))"
+        return "\(report.comparison.label(for: month)) against \(report.comparison.label(for: previous))"
     }
 }
 

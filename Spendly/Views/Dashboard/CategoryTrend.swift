@@ -24,10 +24,12 @@ struct CategoryTrend: Identifiable {
 
 struct CategoryTrendReport {
     let trends: [CategoryTrend]
-    /// The month before the shown month, or nil when no expenses were recorded before the shown month.
+    /// The month before the shown month, or nil when no category has expenses in it.
     let comparisonMonth: Date?
+    let comparison: MonthComparison
+
     /// The number of days of each month that count, or nil when whole months count.
-    let dayCount: Int?
+    var dayCount: Int? { comparison.dayCount }
 }
 
 enum CategoryTrends {
@@ -45,11 +47,11 @@ enum CategoryTrends {
         calendar: Calendar = .current
     ) -> CategoryTrendReport {
         let comparison = MonthComparison(month: month, now: now, calendar: calendar)
-        let firstMonth = expenses.map(\.date).min().map { calendar.startOfMonth(for: $0) }
-        let comparisonMonth = firstMonth.flatMap { comparison.previousMonth >= $0 ? comparison.previousMonth : nil }
-        let byCategory = Dictionary(grouping: expenses.filter { $0.category != nil }) {
-            $0.category!.mainCategory.persistentModelID
-        }
+        let categorized = expenses.filter { $0.category != nil }
+        let previousMonth = calendar.monthInterval(for: comparison.previousMonth)
+        let comparisonMonth = categorized.contains { previousMonth.containsHalfOpen($0.date) }
+            ? comparison.previousMonth : nil
+        let byCategory = Dictionary(grouping: categorized) { $0.category!.mainCategory.persistentModelID }
 
         let trends: [CategoryTrend] = byCategory.compactMap { _, items in
             guard let category = items.first?.category?.mainCategory else { return nil }
@@ -69,6 +71,6 @@ enum CategoryTrends {
             return lhs.category.name < rhs.category.name
         }
 
-        return CategoryTrendReport(trends: trends, comparisonMonth: comparisonMonth, dayCount: comparison.dayCount)
+        return CategoryTrendReport(trends: trends, comparisonMonth: comparisonMonth, comparison: comparison)
     }
 }
