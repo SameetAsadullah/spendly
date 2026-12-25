@@ -4,7 +4,7 @@ import SwiftData
 /// The latest occurrence of a recurring expense carries the recurrence rule.
 /// When its next date has passed, a new occurrence takes over the rule and the old one becomes a plain expense.
 enum RecurringExpenseProcessor {
-    private static let maxOccurrencesPerRun = 400
+    static let maxOccurrencesPerRun = 400
 
     static func process(in context: ModelContext, now: Date = .now) {
         let never = Recurrence.never.rawValue

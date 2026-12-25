@@ -72,4 +72,12 @@ struct RecurrenceTests {
         #expect(expense.recurrenceRaw(on: day(2026, 2, 27), repeating: .monthly) == "monthly")
         #expect(expense.recurrenceRaw(on: day(2026, 2, 28), repeating: .yearly) == "yearly")
     }
+
+    @Test func countsTheRepeatsThatSavingAdds() {
+        let rule = RecurrenceRule(rawValue: "monthly:31")
+
+        #expect(rule.dueCount(after: day(2026, 1, 31), now: day(2026, 4, 30), limit: 400) == 3)
+        #expect(rule.dueCount(after: day(2026, 1, 31), now: day(2026, 2, 27), limit: 400) == 0)
+        #expect(rule.dueCount(after: day(2026, 1, 31), now: day(2028, 1, 31), limit: 5) == 5)
+    }
 }

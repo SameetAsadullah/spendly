@@ -272,7 +272,8 @@ struct ExpenseEditorView: View {
     }
 
     private var detailsSection: some View {
-        Section {
+        let repeats = pendingRepeats
+        return Section {
             dateRow
             HStack {
                 Label("Payment", systemImage: "creditcard")
@@ -295,7 +296,19 @@ struct ExpenseEditorView: View {
                 Label("Repeat", systemImage: "repeat")
             }
             .pickerStyle(.menu)
+        } footer: {
+            if repeats > 0 {
+                let limit = RecurringExpenseProcessor.maxOccurrencesPerRun
+                Text("Saving adds \(repeats)\(repeats == limit ? " or more" : "") \(repeats == 1 ? "repeat" : "repeats") up to today.")
+            }
         }
+    }
+
+    /// The earlier occurrences the app adds as soon as this expense is saved.
+    private var pendingRepeats: Int {
+        let raw = (editingExpense ?? Expense()).recurrenceRaw(on: date, repeating: recurrence)
+        return RecurrenceRule(rawValue: raw)
+            .dueCount(after: date, limit: RecurringExpenseProcessor.maxOccurrencesPerRun)
     }
 
     private var dateRow: some View {

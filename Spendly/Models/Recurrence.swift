@@ -57,4 +57,15 @@ struct RecurrenceRule {
         let shift = min(day, days) - calendar.component(.day, from: next)
         return calendar.date(byAdding: .day, value: shift, to: next)
     }
+
+    /// How many occurrences after `date` are due by `now`, counted up to `limit`.
+    func dueCount(after date: Date, now: Date = .now, limit: Int, calendar: Calendar = .current) -> Int {
+        var count = 0
+        var current = date
+        while count < limit, let next = nextDate(after: current, calendar: calendar), next <= now {
+            current = next
+            count += 1
+        }
+        return count
+    }
 }
