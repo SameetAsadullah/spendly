@@ -61,4 +61,21 @@ struct MonthComparisonTests {
 
         #expect(try summary(month: day(12, 1), now: day(12, 26)).changeRatio == nil)
     }
+
+    @Test func monthRowsCompareAgainstTheMonthBeforeThem() throws {
+        add(200, on: day(5, 10))
+        add(100, on: day(6, 10))
+        add(400, on: day(11, 27))
+        add(100, on: day(11, 3))
+        add(125, on: day(12, 3))
+        let expenses = try context.fetch(FetchDescriptor<Expense>())
+
+        func change(_ month: Int) -> Double? {
+            MonthComparison(month: day(month, 1), now: day(12, 26), calendar: calendar).changeRatio(of: expenses)
+        }
+
+        #expect(change(12) == 0.25)
+        #expect(change(6) == -0.5)
+        #expect(change(5) == nil)
+    }
 }

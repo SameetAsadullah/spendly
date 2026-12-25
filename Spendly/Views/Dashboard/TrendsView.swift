@@ -124,20 +124,22 @@ struct TrendsView: View {
             }
 
             Section {
-                ForEach(Array(totals.enumerated().reversed()), id: \.element.id) { index, item in
+                ForEach(totals.reversed()) { item in
+                    let comparison = MonthComparison(month: item.month)
                     NavigationLink {
                         ExpenseListView(title: item.month.formatted(.dateTime.month(.wide).year()),
                                         filter: filter(for: item.month))
                     } label: {
                         MonthTrendRow(item: item,
-                                      previousTotal: index > 0 ? totals[index - 1].total : nil,
+                                      change: comparison.changeRatio(of: scoped),
+                                      isPartial: comparison.dayCount != nil,
                                       currency: currency)
                     }
                 }
             } header: {
                 Text("By Month")
             } footer: {
-                Text("Change is against the month before. Red means you spent more, green means less.")
+                Text("Change is against the month before. The current month compares the same days of both months. Red means you spent more, green means less.")
             }
         }
         .listStyle(.insetGrouped)
@@ -250,20 +252,17 @@ private struct SubcategoryTrendRow: View {
 
 private struct MonthTrendRow: View {
     let item: MonthTotal
-    let previousTotal: Decimal?
+    let change: Double?
+    /// The month is still running.
+    let isPartial: Bool
     let currency: String
-
-    private var change: Double? {
-        guard let previousTotal, previousTotal > 0 else { return nil }
-        return ((item.total - previousTotal) / previousTotal).doubleValue
-    }
 
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.month, format: .dateTime.month(.wide).year())
                     .font(.subheadline.weight(.medium))
-                Text("\(item.count) \(item.count == 1 ? "expense" : "expenses")")
+                Text("\(item.count) \(item.count == 1 ? "expense" : "expenses")\(isPartial ? " so far" : "")")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -277,7 +276,7 @@ private struct MonthTrendRow: View {
                     Label(percent, systemImage: change > 0 ? "arrow.up" : "arrow.down")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(change > 0 ? Color.red : Color.green)
-                        .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(percent) versus the month before")
+                        .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(percent) versus \(isPartial ? "the same days of " : "")the month before")
                 }
             }
         }
