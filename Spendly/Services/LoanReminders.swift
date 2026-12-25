@@ -34,7 +34,7 @@ enum LoanReminders {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [loan.reminderID])
     }
 
-    private static func fireDate(dueDate: Date, daysBefore: Int) -> Date? {
+    static func fireDate(dueDate: Date, daysBefore: Int) -> Date? {
         let calendar = Calendar.current
         guard let day = calendar.date(byAdding: .day, value: -daysBefore, to: calendar.startOfDay(for: dueDate)) else { return nil }
         return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)

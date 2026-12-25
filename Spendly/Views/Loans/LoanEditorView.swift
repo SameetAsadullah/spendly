@@ -1,9 +1,11 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 struct LoanEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Loan.createdAt, order: .reverse) private var allLoans: [Loan]
     @AppStorage(AppSettings.currencyKey) private var currency = AppSettings.defaultCurrency
 
@@ -20,6 +22,7 @@ struct LoanEditorView: View {
     @State private var reminder: LoanReminder
     @State private var notes: String
     @State private var confirmDelete = false
+    @State private var notificationsDenied = false
     @FocusState private var amountFocused: Bool
 
     init(route: LoanEditorRoute, onDelete: @escaping () -> Void = {}) {
@@ -47,6 +50,17 @@ struct LoanEditorView: View {
     private var paid: Decimal { editingLoan?.paid ?? 0 }
     private var isBelowPaid: Bool { amount.map { $0 < paid } ?? false }
     private var isValid: Bool { (amount ?? 0) > 0 && !isBelowPaid && !trimmedPerson.isEmpty }
+
+    private var reminderWarning: String? {
+        guard hasDueDate, let days = reminder.daysBefore else { return nil }
+        if let fireDate = LoanReminders.fireDate(dueDate: dueDate, daysBefore: days), fireDate <= .now {
+            return "The reminder time has passed, so you will not get a reminder."
+        }
+        if notificationsDenied {
+            return "Notifications are off for Spendly, so you will not get a reminder. Turn them on in the Settings app."
+        }
+        return nil
+    }
 
     /// People from earlier loans, most recent first, without the one already typed.
     private var recentPeople: [String] {
@@ -124,9 +138,9 @@ struct LoanEditorView: View {
                 } header: {
                     Text("Dates")
                 } footer: {
-                    Text(hasDueDate
+                    Text(reminderWarning ?? (hasDueDate
                          ? "Spendly reminds you at 9 AM. Turn the due date off for a loan with no deadline."
-                         : "Turn on a due date to get a reminder before it.")
+                         : "Turn on a due date to get a reminder before it."))
                 }
 
                 Section {
@@ -169,6 +183,11 @@ struct LoanEditorView: View {
                 Button("Delete", role: .destructive, action: deleteLoan)
             } message: {
                 Text("Its payments are deleted too. Your expenses do not change.")
+            }
+            // Runs again on return from the Settings app.
+            .task(id: scenePhase) {
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                notificationsDenied = settings.authorizationStatus == .denied
             }
             .task {
                 guard editingLoan == nil else { return }
