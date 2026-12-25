@@ -32,10 +32,6 @@ struct CategoryDetailView: View {
         Calendar.current.isDate(month, equalTo: .now, toGranularity: .month)
     }
 
-    private var previousMonth: Date {
-        Calendar.current.date(byAdding: .month, value: -1, to: month) ?? month
-    }
-
     var body: some View {
         let mainID = category.persistentModelID
         let scoped = expenses.filter { $0.category?.mainCategory.persistentModelID == mainID }
@@ -135,15 +131,15 @@ struct CategoryDetailView: View {
 
     @ViewBuilder
     private func changeCaption(_ summary: MonthSummary) -> some View {
-        let previous = previousMonth.formatted(.dateTime.month(.abbreviated))
+        let previous = summary.comparison.label(for: summary.comparison.previousMonth)
         if let change = summary.changeRatio {
             let percent = abs(change).formatted(.percent.precision(.fractionLength(0)))
             Label("\(percent) vs \(previous)", systemImage: change > 0 ? "arrow.up.right" : "arrow.down.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(change > 0 ? Color.red : Color.green)
-                .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(percent) versus \(previousMonth.formatted(.dateTime.month(.wide)))")
+                .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(percent) versus \(previous)")
         } else {
-            Text("Nothing to compare in \(previous)")
+            Text("Nothing to compare with \(previous)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

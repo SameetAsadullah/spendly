@@ -191,9 +191,10 @@ struct DashboardView: View {
     private func changeBadge(_ summary: MonthSummary) -> some View {
         if let change = summary.changeRatio {
             let percent = abs(change).formatted(.percent.precision(.fractionLength(0)))
+            let previous = summary.comparison.label(for: summary.comparison.previousMonth)
             HStack(spacing: 4) {
                 Image(systemName: change > 0 ? "arrow.up.right" : "arrow.down.right")
-                Text("\(percent) vs \(previousMonth.formatted(.dateTime.month(.abbreviated)))")
+                Text("\(percent) vs \(previous)")
             }
             .font(.caption.weight(.bold))
             .foregroundStyle(.white)
@@ -201,7 +202,7 @@ struct DashboardView: View {
             .padding(.vertical, 5)
             .background(.white.opacity(0.2), in: Capsule())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(percent) versus \(previousMonth.formatted(.dateTime.month(.wide)))")
+            .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(percent) versus \(previous)")
         }
     }
 

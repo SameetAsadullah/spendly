@@ -57,15 +57,19 @@ struct MonthSummary {
     let interval: DateInterval
     let expenses: [Expense]
     let total: Decimal
+    /// The whole of the month before.
     let previousTotal: Decimal
+    let comparison: MonthComparison
+    /// Fractional change against the month before, over the same days; nil when there is nothing to compare.
+    let changeRatio: Double?
     let slices: [CategorySlice]
     let daily: [DailyTotal]
     let daysCounted: Int
 
     init(allExpenses: [Expense], month: Date, now: Date = .now, calendar: Calendar = .current) {
         let interval = calendar.monthInterval(for: month)
-        let previousStart = calendar.date(byAdding: .month, value: -1, to: interval.start) ?? interval.start
-        let previousInterval = calendar.monthInterval(for: previousStart)
+        let comparison = MonthComparison(month: month, now: now, calendar: calendar)
+        let previousInterval = calendar.monthInterval(for: comparison.previousMonth)
 
         let inMonth = allExpenses.filter { interval.containsHalfOpen($0.date) }
         self.interval = interval
@@ -74,6 +78,8 @@ struct MonthSummary {
         self.previousTotal = allExpenses
             .filter { previousInterval.containsHalfOpen($0.date) }
             .reduce(0) { $0 + $1.amount }
+        self.comparison = comparison
+        self.changeRatio = comparison.changeRatio(of: allExpenses)
 
         self.slices = CategorySlice.byMainCategory(inMonth)
 
@@ -95,11 +101,6 @@ struct MonthSummary {
     var count: Int { expenses.count }
     var dailyAverage: Decimal { total / Decimal(max(daysCounted, 1)) }
     var largest: Expense? { expenses.max { $0.amount < $1.amount } }
-
-    /// Fractional change against the previous month; nil when there is nothing to compare.
-    var changeRatio: Double? {
-        previousTotal > 0 ? ((total - previousTotal) / previousTotal).doubleValue : nil
-    }
 
     /// A main category's total includes its subcategories.
     func spent(in category: ExpenseCategory) -> Decimal {
