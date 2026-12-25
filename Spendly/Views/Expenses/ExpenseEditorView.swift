@@ -335,12 +335,13 @@ struct ExpenseEditorView: View {
             target = Expense()
             context.insert(target)
         }
+        // Before the date changes: the result depends on the stored one.
+        target.recurrenceRaw = target.recurrenceRaw(on: date, repeating: recurrence)
         target.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         target.amount = amount
         target.date = date
         target.category = subcategory ?? category
         target.paymentMethod = paymentMethod
-        target.recurrence = recurrence
         target.tags = tags
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         try? context.save()

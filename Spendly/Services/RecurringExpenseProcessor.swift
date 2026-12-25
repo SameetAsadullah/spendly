@@ -15,9 +15,10 @@ enum RecurringExpenseProcessor {
         for template in recurring {
             var current = template
             while created < maxOccurrencesPerRun,
-                  let next = current.recurrence.nextDate(after: current.date),
+                  let next = current.recurrenceRule.nextDate(after: current.date),
                   next <= now {
-                let occurrence = current.makeCopy(on: next, recurrence: current.recurrence)
+                let occurrence = current.makeCopy(on: next)
+                occurrence.recurrenceRaw = current.recurrenceRaw
                 context.insert(occurrence)
                 occurrence.category = current.category
                 current.recurrence = .never

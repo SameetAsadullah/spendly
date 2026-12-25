@@ -40,9 +40,21 @@ extension Expense {
         set { paymentMethodRaw = newValue.rawValue }
     }
 
+    var recurrenceRule: RecurrenceRule { RecurrenceRule(rawValue: recurrenceRaw) }
+
+    /// Setting this forgets the intended day of the month.
     var recurrence: Recurrence {
-        get { Recurrence(rawValue: recurrenceRaw) ?? .never }
+        get { recurrenceRule.recurrence }
         set { recurrenceRaw = newValue.rawValue }
+    }
+
+    /// The `recurrenceRaw` to store when the user saves this date and repeat. The intended day changes
+    /// only with the day or the repeat, so another edit to a Feb 28 occurrence keeps day 31.
+    func recurrenceRaw(on date: Date, repeating recurrence: Recurrence, calendar: Calendar = .current) -> String {
+        if recurrence == self.recurrence, calendar.isDate(date, inSameDayAs: self.date) {
+            return recurrenceRaw
+        }
+        return RecurrenceRule(recurrence, startingOn: date, calendar: calendar).rawValue
     }
 
     var displayTitle: String {
@@ -63,15 +75,14 @@ extension Expense {
     }
 
     /// Returns an unsaved copy. Set relationships only after inserting it into a context.
-    func makeCopy(on date: Date, recurrence: Recurrence = .never) -> Expense {
+    func makeCopy(on date: Date) -> Expense {
         Expense(
             title: title,
             amount: amount,
             date: date,
             notes: notes,
             paymentMethod: paymentMethod,
-            tags: tags,
-            recurrence: recurrence
+            tags: tags
         )
     }
 }
