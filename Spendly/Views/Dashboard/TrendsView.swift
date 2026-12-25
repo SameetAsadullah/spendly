@@ -57,6 +57,7 @@ struct TrendsView: View {
         let scoped = scopedExpenses()
         let totals = MonthlyTrend.totals(for: scoped, monthsEndingAt: endMonth, count: period.rawValue)
         let total = totals.reduce(0) { $0 + $1.total }
+        let average = MonthlyTrend.average(of: totals, history: expenses)
         let highest = totals.filter { $0.total > 0 }.max { $0.total < $1.total }
 
         List {
@@ -99,7 +100,7 @@ struct TrendsView: View {
                     StatTile(icon: "dollarsign.circle", value: total.formattedCurrency(currency, fractionDigits: 0),
                              label: "Total")
                     StatTile(icon: "calendar",
-                             value: (total / Decimal(max(totals.count, 1))).formattedCurrency(currency, fractionDigits: 0),
+                             value: average?.formattedCurrency(currency, fractionDigits: 0) ?? "–",
                              label: "Monthly average", tint: .orange)
                     StatTile(icon: "arrow.up.circle",
                              value: (highest?.total ?? 0).formattedCurrency(currency, fractionDigits: 0),
@@ -112,7 +113,7 @@ struct TrendsView: View {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
                     CardHeader(title: "Monthly totals", subtitle: periodLabel(totals))
-                    chart(totals: totals, scoped: scoped)
+                    chart(totals: totals, average: average, scoped: scoped)
                 }
                 .card()
                 .listRowBackground(Color.clear)
@@ -148,7 +149,7 @@ struct TrendsView: View {
     }
 
     @ViewBuilder
-    private func chart(totals: [MonthTotal], scoped: [Expense]) -> some View {
+    private func chart(totals: [MonthTotal], average: Decimal?, scoped: [Expense]) -> some View {
         let highlighted = Calendar.current.startOfMonth(for: endMonth)
         if let stackedCategory {
             SubcategoryTrendChart(
@@ -159,7 +160,8 @@ struct TrendsView: View {
                 highlightedMonth: highlighted
             )
         } else {
-            MonthlyTrendChart(totals: totals, currency: currency, highlightedMonth: highlighted, tint: scopeTint)
+            MonthlyTrendChart(totals: totals, currency: currency, highlightedMonth: highlighted, tint: scopeTint,
+                              average: average)
         }
     }
 
@@ -173,7 +175,8 @@ struct TrendsView: View {
         let totals = MonthlyTrend.subcategoryTotals(for: scoped, of: main, monthsEndingAt: endMonth, count: period.rawValue)
         let grand = totals.reduce(0) { $0 + $1.total }
         let rows = Dictionary(grouping: totals, by: \.series).map { series, items in
-            (series: series, total: items.reduce(0) { $0 + $1.total })
+            (series: series, total: items.reduce(0) { $0 + $1.total },
+             average: MonthlyTrend.average(of: items, history: expenses))
         }
         .filter { !$0.series.isRemainder || $0.total > 0 }
         .sorted { $0.series.isRemainder != $1.series.isRemainder ? !$0.series.isRemainder : $0.total > $1.total }
@@ -181,7 +184,7 @@ struct TrendsView: View {
         return Section {
             ForEach(rows, id: \.series.id) { row in
                 let content = SubcategoryTrendRow(series: row.series, total: row.total, grand: grand,
-                                             monthCount: period.rawValue, currency: currency)
+                                             average: row.average, currency: currency)
                 if row.series.isRemainder {
                     content
                 } else {
@@ -215,12 +218,12 @@ private struct SubcategoryTrendRow: View {
     let series: SubcategorySeries
     let total: Decimal
     let grand: Decimal
-    let monthCount: Int
+    let average: Decimal?
     let currency: String
 
     var body: some View {
         let share = (total / max(grand, 1)).doubleValue.formatted(.percent.precision(.fractionLength(0)))
-        let average = (total / Decimal(monthCount)).formattedCurrency(currency, fractionDigits: 0)
+        let monthly = average.map { "\($0.formattedCurrency(currency, fractionDigits: 0)) a month" } ?? "–"
 
         HStack(spacing: 10) {
             Circle()
@@ -230,7 +233,7 @@ private struct SubcategoryTrendRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(series.name)
                     .font(.subheadline.weight(.medium))
-                Text("\(share) · \(average) a month")
+                Text("\(share) · \(monthly)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

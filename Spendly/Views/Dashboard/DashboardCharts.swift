@@ -127,10 +127,7 @@ struct MonthlyTrendChart: View {
     var style: Style = .detailed
     var height: CGFloat = 190
     var tint: Color = .accentColor
-
-    private var average: Decimal {
-        totals.isEmpty ? 0 : totals.reduce(0) { $0 + $1.total } / Decimal(totals.count)
-    }
+    var average: Decimal?
 
     private var dimmedOpacity: Double { style == .compact ? 0.3 : 0.35 }
 
@@ -153,7 +150,7 @@ struct MonthlyTrendChart: View {
                     }
                 }
             }
-            if style == .detailed, average > 0 {
+            if style == .detailed, let average, average > 0 {
                 AverageRule(label: "Monthly average", average: average, currency: currency)
             }
         }

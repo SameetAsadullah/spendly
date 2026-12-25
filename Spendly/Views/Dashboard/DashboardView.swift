@@ -472,11 +472,12 @@ struct DashboardView: View {
 
     private var trendCard: some View {
         let totals = MonthlyTrend.totals(for: expenses, monthsEndingAt: month, count: 6)
-        let average = totals.isEmpty ? 0 : totals.reduce(0) { $0 + $1.total } / Decimal(totals.count)
+        let average = MonthlyTrend.average(of: totals, history: expenses)
+        let subtitle = average.map { "Average \($0.formattedCurrency(currency, fractionDigits: 0)) a month" }
+            ?? "Not enough history for an average yet"
 
         return VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Last 6 months",
-                       subtitle: "Average \(average.formattedCurrency(currency, fractionDigits: 0)) a month") {
+            CardHeader(title: "Last 6 months", subtitle: subtitle) {
                 NavigationLink {
                     TrendsView(endMonth: month)
                 } label: {
