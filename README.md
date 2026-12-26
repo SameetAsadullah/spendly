@@ -71,7 +71,8 @@ Xcode → Window → Devices and Simulators.
   all categories or one category, with the change against the month before. One category can also
   be broken down by subcategory. Tap a month to see its expenses.
 - Categories: an interactive donut chart (tap a slice to see its subcategories), then one row for
-  each category with its last 6 months, the change and its budget progress
+  each category with its last 6 months, the change and its budget progress. A subcategory with a
+  budget shows its progress too.
 - Still to come: the repeats left in the current month, with their total
 - Recent expenses and stat tiles (count, daily average, largest)
 

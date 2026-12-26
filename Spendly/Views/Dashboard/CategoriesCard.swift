@@ -109,7 +109,12 @@ struct CategoriesCard: View {
                     ExpenseListView(title: sub.isRemainder ? "\(slice.name) › No subcategory" : (sub.category?.path ?? sub.name),
                                     filter: subcategoryFilter(for: sub, in: slice))
                 } label: {
-                    subcategoryRow(sub)
+                    VStack(alignment: .leading, spacing: 4) {
+                        subcategoryRow(sub)
+                        if !sub.isRemainder, let budget = sub.category?.monthlyBudget, budget > 0 {
+                            CategoryBudgetBar(spent: sub.total, budget: budget, tint: sub.color, currency: currency)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
             }
@@ -178,19 +183,10 @@ private struct CategoryTrendRow: View {
     private var name: String { trend.category?.name ?? "Uncategorized" }
     private var color: Color { trend.category?.color ?? Theme.uncategorized }
     private var budget: Decimal { trend.category?.monthlyBudget ?? 0 }
-    private var progress: Double { budget > 0 ? (total / budget).doubleValue : 0 }
     private var amount: String { total.formattedCurrency(currency, hidden: hidesAmounts) }
 
     private var share: String {
         (total / max(monthTotal, 1)).doubleValue.formatted(.percent.precision(.fractionLength(0)))
-    }
-
-    private var budgetText: String {
-        let limit = budget.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts)
-        if progress > 1 {
-            return "\((total - budget).formattedCurrency(currency, hidden: hidesAmounts)) over \(limit)"
-        }
-        return "\(progress.formatted(.percent.precision(.fractionLength(0)))) of \(limit)"
     }
 
     var body: some View {
@@ -219,10 +215,7 @@ private struct CategoryTrendRow: View {
             }
             .frame(minHeight: 44)
             if budget > 0 {
-                BudgetBar(progress: progress, tint: color, height: 6)
-                Text(budgetText)
-                    .font(progress > 1 ? .caption.weight(.semibold) : .caption)
-                    .foregroundStyle(progress > 1 ? Color.red : .secondary)
+                CategoryBudgetBar(spent: total, budget: budget, tint: color, currency: currency)
             }
         }
         .contentShape(Rectangle())
@@ -242,8 +235,9 @@ private struct CategoryTrendRow: View {
     private var spokenValue: String {
         var parts = [hidesAmounts ? "Amount hidden" : amount, "\(share) of the month", ChangeBadge.spokenChange(trend)]
         if budget > 0 {
-            let used = progress.formatted(.percent.precision(.fractionLength(0)))
-            parts.append(hidesAmounts ? "\(used) of the budget used" : "budget \(budgetText)")
+            let used = (total / budget).doubleValue.formatted(.percent.precision(.fractionLength(0)))
+            let line = CategoryBudgetBar.text(spent: total, budget: budget, currency: currency, hidden: false)
+            parts.append(hidesAmounts ? "\(used) of the budget used" : "budget \(line)")
         }
         return parts.joined(separator: ", ")
     }
