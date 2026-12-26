@@ -109,12 +109,7 @@ struct ExpenseListView: View {
         }
         .environment(\.hidesAmounts, hidesAmounts)
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(showsPeriodTabs ? .inline : .automatic)
-        .searchable(
-            text: $filter.searchText,
-            placement: showsPeriodTabs ? .navigationBarDrawer(displayMode: .always) : .automatic,
-            prompt: "Search title, notes or tags"
-        )
+        .searchable(text: $filter.searchText, prompt: "Search title, notes or tags")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !showsPeriodTabs {
