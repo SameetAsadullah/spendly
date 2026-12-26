@@ -85,6 +85,7 @@ Xcode → Window → Devices and Simulators.
   repeat
 - A new expense starts with no category. A title that you used before suggests its category.
   It starts with the payment method of the expense you saved last.
+- A new expense offers chips for up to 6 titles used often in the last 90 days, to fill it with one tap
 - Recurring expenses (daily, weekly, every 2 weeks, monthly, yearly) are created automatically when due
 - Search across title, notes, category, tags, payment method and amount
 - Filters: date period (presets or custom range), categories and subcategories (several at once,

@@ -32,6 +32,7 @@ struct ExpenseEditorView: View {
     @State private var date: Date
     @State private var selection: CategorySelection
     @State private var titleIndex: TitleIndex?
+    @State private var frequent: [Expense] = []
     @State private var paymentMethod: PaymentMethod
     @State private var recurrence: Recurrence
     @State private var tags: [String]
@@ -93,6 +94,9 @@ struct ExpenseEditorView: View {
         NavigationStack {
             Form {
                 amountSection
+                if !frequent.isEmpty, title.isEmpty, amountText.isEmpty {
+                    frequentSection
+                }
                 Section {
                     TextField("Title, e.g. Lunch with the team", text: $title)
                         .textInputAutocapitalization(.sentences)
@@ -147,6 +151,7 @@ struct ExpenseEditorView: View {
             .onAppear {
                 guard case .new = route, titleIndex == nil else { return }
                 titleIndex = TitleIndex(allExpenses)
+                frequent = FrequentExpenses.list(from: allExpenses)
                 paymentMethod = PaymentDefault.method(for: allExpenses, defaults: .standard)
             }
             .onChange(of: title) { _, newValue in
@@ -192,6 +197,24 @@ struct ExpenseEditorView: View {
             .onTapGesture { amountFocused = true }
         }
         .listRowBackground(Color.clear)
+    }
+
+    private var frequentSection: some View {
+        Section("Frequent") {
+            FlowLayout(spacing: 6) {
+                ForEach(frequent) { expense in
+                    Button {
+                        fill(from: expense)
+                    } label: {
+                        Chip(text: "\(expense.title) · \(expense.amount.formattedCurrency(currency))",
+                             icon: expense.category?.iconName ?? "questionmark",
+                             iconTint: expense.category?.color ?? Theme.uncategorized)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 4)
+        }
     }
 
     private var categorySection: some View {
@@ -340,6 +363,16 @@ struct ExpenseEditorView: View {
     }
 
     // MARK: Actions
+
+    private func fill(from expense: Expense) {
+        withAnimation(.snappy) {
+            // Picked first, so the new title does not suggest over it.
+            selection.pick(expense.category)
+            title = expense.title
+            amountText = AmountParser.string(from: expense.amount)
+            paymentMethod = expense.paymentMethod
+        }
+    }
 
     private func save() {
         guard let amount, amount > 0 else { return }
