@@ -49,12 +49,14 @@ struct DashboardView: View {
                                          previousMonth: previousMonth, currency: currency)
                             CategoriesCard(summary: summary, report: CategoryTrends.report(for: expenses, month: month),
                                            month: month, currency: currency)
+                            upcomingCard
                             loansCard
                             recentCard(summary)
                         }
                     }
 
                     if expenses.isEmpty || summary.count == 0 {
+                        upcomingCard
                         loansCard
                     }
                 }
@@ -339,6 +341,14 @@ struct DashboardView: View {
         let openLoans = loans.filter { !$0.isSettled }
         if !openLoans.isEmpty {
             LoansOverviewCard(openLoans: openLoans, currency: currency)
+        }
+    }
+
+    @ViewBuilder
+    private var upcomingCard: some View {
+        let repeats = isCurrentMonth ? UpcomingRepeat.restOfMonth(for: expenses) : []
+        if !repeats.isEmpty {
+            UpcomingCard(repeats: repeats, currency: currency) { editorRoute = .edit($0) }
         }
     }
 
