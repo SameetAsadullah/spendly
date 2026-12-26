@@ -69,7 +69,7 @@ struct CategoryTrendTests {
         add(150, on: day(12, 10), to: transport)
 
         let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
-        let trend = try #require(report.trends.first { $0.category.name == "Transport" })
+        let trend = try #require(report.trends.first { $0.category?.name == "Transport" })
 
         #expect(trend.baseline == 100)
         #expect(trend.change == 0.5)
@@ -86,7 +86,7 @@ struct CategoryTrendTests {
 
         let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
 
-        #expect(report.trends.map(\.category.name) == ["Food", "Travel"])
+        #expect(report.trends.map(\.category?.name) == ["Food", "Travel"])
         #expect(report.trends.first?.current == 25)
         #expect(report.comparisonMonth == nil)
         #expect(report.trends.first?.change == nil)
@@ -100,8 +100,8 @@ struct CategoryTrendTests {
 
         let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
 
-        #expect(report.trends.first { $0.category.name == "Gifts" }?.isNew == true)
-        #expect(report.trends.first { $0.category.name == "Food" }?.change == -1)
+        #expect(report.trends.first { $0.category?.name == "Gifts" }?.isNew == true)
+        #expect(report.trends.first { $0.category?.name == "Food" }?.change == -1)
     }
 
     @Test func aCategoryWithSpendingLaterInThePreviousMonthIsNotNew() throws {
@@ -111,10 +111,22 @@ struct CategoryTrendTests {
         add(900, on: day(12, 1), to: rent)
 
         let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
-        let trend = try #require(report.trends.first { $0.category.name == "Rent" })
+        let trend = try #require(report.trends.first { $0.category?.name == "Rent" })
 
         #expect(!trend.isNew)
         #expect(trend.change == nil)
+    }
+
+    @Test func expensesWithoutACategoryHaveATrend() throws {
+        let expense = Expense(title: "Parking", amount: 12, date: day(12, 3))
+        context.insert(expense)
+        add(8, on: day(11, 3), to: category("Food"))
+
+        let report = CategoryTrends.report(for: try context.fetch(FetchDescriptor<Expense>()), month: day(12, 1), now: day(12, 20), calendar: calendar)
+        let trend = try #require(report.trends.first { $0.category == nil })
+
+        #expect(trend.current == 12)
+        #expect(trend.isNew)
     }
 
     @Test func theComparedDaysExistInBothMonths() throws {

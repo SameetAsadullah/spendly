@@ -62,6 +62,16 @@ struct MonthComparisonTests {
         #expect(try summary(month: day(12, 1), now: day(12, 26)).changeRatio == nil)
     }
 
+    @Test func theDailyAllowanceSpreadsWhatIsLeftOverTheRemainingDays() throws {
+        add(321, on: day(12, 5))
+        let summary = try summary(month: day(12, 1), now: day(12, 20))
+
+        #expect(summary.dailyAllowance(of: 1197, now: day(12, 20), calendar: calendar) == 73)
+        #expect(summary.dailyAllowance(of: 333, now: day(12, 31), calendar: calendar) == 12)
+        #expect(summary.dailyAllowance(of: 321, now: day(12, 20), calendar: calendar) == nil)
+        #expect(summary.dailyAllowance(of: 1197, now: day(11, 20), calendar: calendar) == nil)
+    }
+
     @Test func monthRowsCompareAgainstTheMonthBeforeThem() throws {
         add(200, on: day(5, 10))
         add(100, on: day(6, 10))

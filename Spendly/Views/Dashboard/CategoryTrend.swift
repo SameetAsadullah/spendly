@@ -1,9 +1,10 @@
 import Foundation
 import SwiftData
 
-/// One main category's spending over recent months, and how the shown month compares with the months before.
+/// One main category's (or Uncategorized) spending over recent months, and how the shown month compares with the months before.
 struct CategoryTrend: Identifiable {
-    let category: ExpenseCategory
+    /// Nil for expenses without a category.
+    let category: ExpenseCategory?
     /// Oldest first; the last entry is the shown month.
     let months: [MonthTotal]
     /// Spending in the shown month, up to today when it is the current month.
@@ -13,7 +14,7 @@ struct CategoryTrend: Identifiable {
     /// Whether the month before has spending in this category on any day, not only the compared ones.
     let hasPreviousMonthSpending: Bool
 
-    var id: PersistentIdentifier { category.persistentModelID }
+    var id: PersistentIdentifier? { category?.persistentModelID }
 
     /// The change against the baseline as a ratio, nil when there is nothing to compare with.
     var change: Double? {
@@ -26,7 +27,7 @@ struct CategoryTrend: Identifiable {
 
 struct CategoryTrendReport {
     let trends: [CategoryTrend]
-    /// The month before the shown month, or nil when no category has expenses in it.
+    /// The month before the shown month, or nil when it has no expenses.
     let comparisonMonth: Date?
     let comparison: MonthComparison
 
@@ -39,7 +40,7 @@ enum CategoryTrends {
     /// Changes smaller than this count as steady.
     static let steadyThreshold = 0.05
 
-    /// Main categories with spending in the last `monthCount` months, sorted by spending in the shown month.
+    /// Main categories and Uncategorized with spending in the last `monthCount` months, sorted by spending in the shown month.
     /// Each is compared with the same days of the month before. A longer average would count months the
     /// user barely logged as zero spending and show false rises.
     static func report(
@@ -49,14 +50,13 @@ enum CategoryTrends {
         calendar: Calendar = .current
     ) -> CategoryTrendReport {
         let comparison = MonthComparison(month: month, now: now, calendar: calendar)
-        let categorized = expenses.filter { $0.category != nil }
         let previousMonth = calendar.monthInterval(for: comparison.previousMonth)
-        let comparisonMonth = categorized.contains { previousMonth.containsHalfOpen($0.date) }
+        let comparisonMonth = expenses.contains { previousMonth.containsHalfOpen($0.date) }
             ? comparison.previousMonth : nil
-        let byCategory = Dictionary(grouping: categorized) { $0.category!.mainCategory.persistentModelID }
+        let byCategory = Dictionary(grouping: expenses) { $0.category?.mainCategory.persistentModelID }
 
         let trends: [CategoryTrend] = byCategory.compactMap { _, items in
-            guard let category = items.first?.category?.mainCategory else { return nil }
+            let category = items.first?.category?.mainCategory
             let months = MonthlyTrend.totals(for: items, monthsEndingAt: comparison.month, count: monthCount, calendar: calendar)
             guard months.contains(where: { $0.total > 0 }) else { return nil }
             func sum(_ interval: DateInterval) -> Decimal {
@@ -71,7 +71,7 @@ enum CategoryTrends {
             let lhsTotal = lhs.months.reduce(0) { $0 + $1.total }
             let rhsTotal = rhs.months.reduce(0) { $0 + $1.total }
             if lhsTotal != rhsTotal { return lhsTotal > rhsTotal }
-            return lhs.category.name < rhs.category.name
+            return (lhs.category?.name ?? "Uncategorized") < (rhs.category?.name ?? "Uncategorized")
         }
 
         return CategoryTrendReport(trends: trends, comparisonMonth: comparisonMonth, comparison: comparison)

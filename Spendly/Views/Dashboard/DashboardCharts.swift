@@ -79,6 +79,7 @@ struct DailySpendingChart: View {
     let average: Decimal
     let currency: String
     var now: Date = .now
+    var height: CGFloat = 190
 
     private var days: [Date] {
         let calendar = Calendar.current
@@ -113,7 +114,7 @@ struct DailySpendingChart: View {
         }
         .currencyYAxis(currency, isVisible: !hidesAmounts)
         .accessibilityHidden(hidesAmounts)
-        .frame(height: 190)
+        .frame(height: height)
     }
 }
 

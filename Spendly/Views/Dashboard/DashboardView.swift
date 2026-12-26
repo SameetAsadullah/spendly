@@ -11,7 +11,6 @@ struct DashboardView: View {
 
     @State private var month: Date
     @State private var editorRoute: ExpenseEditorRoute?
-    @State private var selectedSliceID: PersistentIdentifier?
 
     init(month: Date = .now) {
         _month = State(initialValue: Calendar.current.startOfMonth(for: month))
@@ -46,10 +45,10 @@ struct DashboardView: View {
                             emptyMonthCard
                         } else {
                             statsRow(summary)
-                            dailyCard(summary)
-                            trendCard
-                            categoryTrendsCard
-                            categoryCard(summary)
+                            SpendingCard(expenses: expenses, summary: summary, month: month,
+                                         previousMonth: previousMonth, currency: currency)
+                            CategoriesCard(summary: summary, report: CategoryTrends.report(for: expenses, month: month),
+                                           month: month, currency: currency)
                             loansCard
                             recentCard(summary)
                         }
@@ -212,16 +211,18 @@ struct DashboardView: View {
         let remaining = monthlyBudget - summary.total
         let isOver = remaining < 0
 
+        let allowance = summary.dailyAllowance(of: monthlyBudget)
+
         return VStack(alignment: .leading, spacing: 6) {
             BudgetBar(progress: progress, tint: .white, height: 8)
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    budgetStatus(remaining: remaining, isOver: isOver)
+                    budgetStatus(remaining: remaining, isOver: isOver, allowance: allowance)
                     Spacer(minLength: 8)
                     Text("of \(monthlyBudget.formattedCurrency(currency, hidden: hidesAmounts))")
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    budgetStatus(remaining: remaining, isOver: isOver)
+                    budgetStatus(remaining: remaining, isOver: isOver, allowance: allowance)
                     Text("of \(monthlyBudget.formattedCurrency(currency, hidden: hidesAmounts))")
                 }
             }
@@ -231,12 +232,13 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func budgetStatus(remaining: Decimal, isOver: Bool) -> some View {
+    private func budgetStatus(remaining: Decimal, isOver: Bool, allowance: Decimal?) -> some View {
         if isOver {
             Label("\((-remaining).formattedCurrency(currency, hidden: hidesAmounts)) over budget", systemImage: "exclamationmark.triangle.fill")
                 .fontWeight(.semibold)
         } else {
-            Text("\(remaining.formattedCurrency(currency, hidden: hidesAmounts)) left")
+            let perDay = allowance.map { " · \($0.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts)) a day" } ?? ""
+            Text("\(remaining.formattedCurrency(currency, hidden: hidesAmounts)) left\(perDay)")
                 .fontWeight(.semibold)
         }
     }
@@ -332,178 +334,6 @@ struct DashboardView: View {
 
     // MARK: Cards
 
-    private func categoryCard(_ summary: MonthSummary) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "By Category", subtitle: "\(summary.slices.count) \(summary.slices.count == 1 ? "category" : "categories")")
-            CategoryDonutChart(slices: summary.slices, total: summary.total, currency: currency) { slice in
-                selectedSliceID = slice?.id
-            }
-
-            VStack(spacing: 8) {
-                ForEach(summary.slices) { slice in
-                    NavigationLink {
-                        ExpenseListView(title: slice.name, filter: monthFilter(for: slice.category))
-                    } label: {
-                        categoryRow(slice, total: summary.total)
-                    }
-                    .buttonStyle(.plain)
-
-                    if slice.id != nil, slice.id == selectedSliceID, !slice.subslices.isEmpty {
-                        subcategoryRows(slice, total: summary.total)
-                    }
-                }
-            }
-            .animation(.snappy, value: selectedSliceID)
-        }
-        .card()
-    }
-
-    private func categoryRow(_ slice: CategorySlice, total: Decimal) -> some View {
-        let share = (slice.total / max(total, 1)).doubleValue.formatted(.percent.precision(.fractionLength(0)))
-        let budget = slice.category?.monthlyBudget ?? 0
-        let progress = budget > 0 ? (slice.total / budget).doubleValue : 0
-        let subcategoryCount = slice.category?.subcategories?.count ?? 0
-        let subcategories = subcategoryCount > 0 ? " · \(subcategoryCount) \(subcategoryCount == 1 ? "subcategory" : "subcategories")" : ""
-
-        return HStack(alignment: .top, spacing: 10) {
-            CategoryIcon(iconName: slice.iconName, color: slice.color, size: 26)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(slice.name)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Color.primary)
-                    Spacer(minLength: 8)
-                    Text(slice.total.formattedCurrency(currency, hidden: hidesAmounts))
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.primary)
-                }
-                Text("\(share) · \(slice.count) \(slice.count == 1 ? "expense" : "expenses")\(subcategories)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if budget > 0 {
-                    BudgetBar(progress: progress, tint: slice.color, height: 6)
-                        .padding(.top, 2)
-                    if progress > 1 {
-                        Text("\((slice.total - budget).formattedCurrency(currency, hidden: hidesAmounts)) over \(budget.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts))")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.red)
-                    } else {
-                        Text("\(progress.formatted(.percent.precision(.fractionLength(0)))) of \(budget.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .padding(.top, 5)
-                .accessibilityHidden(true)
-        }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-    }
-
-    private func subcategoryRows(_ slice: CategorySlice, total: Decimal) -> some View {
-        VStack(spacing: 8) {
-            ForEach(slice.subslices) { sub in
-                NavigationLink {
-                    ExpenseListView(title: sub.isRemainder ? "\(slice.name) › No subcategory" : (sub.category?.path ?? sub.name),
-                                    filter: subcategoryFilter(for: sub, in: slice))
-                } label: {
-                    subcategoryRow(sub, total: total)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.leading, 12)
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(slice.color)
-                .frame(width: 2)
-        }
-        .padding(.leading, 12)
-        .transition(.opacity)
-    }
-
-    private func subcategoryRow(_ sub: CategorySlice, total: Decimal) -> some View {
-        let share = (sub.total / max(total, 1)).doubleValue.formatted(.percent.precision(.fractionLength(0)))
-
-        return HStack(spacing: 10) {
-            CategoryIcon(iconName: sub.isRemainder ? "tray" : sub.iconName, color: sub.color, size: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(sub.name)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.primary)
-                Text("\(share) · \(sub.count) \(sub.count == 1 ? "expense" : "expenses")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            Text(sub.total.formattedCurrency(currency, hidden: hidesAmounts))
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(Color.primary)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-        }
-        .padding(.vertical, 2)
-        .contentShape(Rectangle())
-    }
-
-    private func dailyCard(_ summary: MonthSummary) -> some View {
-        let lastDay = Calendar.current.date(byAdding: .day, value: summary.daysCounted - 1, to: summary.interval.start)
-            ?? summary.interval.start
-        let range = "\(summary.interval.start.formatted(.dateTime.month(.abbreviated).day())) – \(lastDay.formatted(.dateTime.day()))"
-
-        return VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Daily spending", subtitle: isCurrentMonth ? "\(range) so far" : range)
-            DailySpendingChart(
-                daily: summary.daily,
-                interval: summary.interval,
-                average: summary.dailyAverage,
-                currency: currency
-            )
-        }
-        .card()
-    }
-
-    private var trendCard: some View {
-        let totals = MonthlyTrend.totals(for: expenses, monthsEndingAt: month, count: 6)
-        let average = MonthlyTrend.average(of: totals, history: expenses)
-        let subtitle = average.map { "Average \($0.formattedCurrency(currency, fractionDigits: 0, hidden: hidesAmounts)) a month" }
-            ?? "Not enough history for an average yet"
-
-        return VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Last 6 months", subtitle: subtitle) {
-                NavigationLink {
-                    TrendsView(endMonth: month)
-                } label: {
-                    Text("See all")
-                }
-            }
-            MonthlyTrendChart(
-                totals: totals,
-                currency: currency,
-                highlightedMonth: month,
-                style: .compact,
-                height: 150
-            )
-        }
-        .card()
-    }
-
-    @ViewBuilder
-    private var categoryTrendsCard: some View {
-        let report = CategoryTrends.report(for: expenses, month: month)
-        if !report.trends.isEmpty {
-            CategoryTrendsCard(report: report, month: month, currency: currency)
-        }
-    }
-
     @ViewBuilder
     private var loansCard: some View {
         let openLoans = loans.filter { !$0.isSettled }
@@ -564,20 +394,6 @@ struct DashboardView: View {
         withAnimation(.snappy) {
             month = Calendar.current.startOfMonth(for: next)
         }
-    }
-
-    private func subcategoryFilter(for sub: CategorySlice, in slice: CategorySlice) -> ExpenseFilter {
-        var filter = monthFilter(for: sub.category)
-        if sub.isRemainder, let main = slice.category {
-            filter.subcategoryIDs[main.persistentModelID] = [main.persistentModelID]
-        }
-        return filter
-    }
-
-    private func monthFilter(for category: ExpenseCategory?) -> ExpenseFilter {
-        var filter = ExpenseFilter.category(category)
-        filter.restrict(toMonthOf: month)
-        return filter
     }
 }
 

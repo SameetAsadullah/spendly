@@ -64,15 +64,20 @@ Xcode → Window → Devices and Simulators.
 **Overview**
 - Month switcher, total spent, and the change against the previous month
 - An eye button that hides the amounts on the summary card
-- Overall monthly budget progress
-- Interactive donut chart by category (tap a slice), with a ranked list you can drill into. A
-  selected category shows its subcategories.
-- Daily spending bar chart with an average line
-- Budget progress for each category in the ranked list, recent expenses, and stat tiles (count,
-  daily average, largest)
-- Totals for the last 6 months. Tap See all for Trends: monthly totals for the last 6 or 12 months, for all categories or one category, with the
-  change against the month before. One category can also be broken down by subcategory. Tap a
-  month to see its expenses.
+- Overall monthly budget progress, with what is left for each remaining day
+- Spending chart: the running total against the month before, daily spending with an average line,
+  or totals for the last 6 months
+- From the 6 months view, tap See all for Trends: monthly totals for the last 6 or 12 months, for
+  all categories or one category, with the change against the month before. One category can also
+  be broken down by subcategory. Tap a month to see its expenses.
+- Categories: an interactive donut chart (tap a slice to see its subcategories), then one row for
+  each category with its last 6 months, the change and its budget progress
+- Recent expenses and stat tiles (count, daily average, largest)
+
+**Compare**
+- Two weeks, months or years side by side, opened from the Categories card on the Overview
+- Totals, a running-total chart, and the biggest changes by category, subcategory or payment method
+- While a period is still running, both can be cut to the same days
 
 **Expenses**
 - Add, edit, duplicate and delete expenses (swipe actions and context menu)
@@ -120,6 +125,7 @@ Spendly/
 ├── Views/
 │   ├── RootView.swift            Tab bar
 │   ├── Dashboard/                Overview, charts, month summary, and trends
+│   ├── Compare/                  Compare screen and the running-total chart
 │   ├── Expenses/                 List, row, editor, filter sheet, filter chips
 │   ├── Categories/               List, detail screen, category and subcategory editors
 │   ├── Settings/                 Settings and currency picker

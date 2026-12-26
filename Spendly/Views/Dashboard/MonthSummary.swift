@@ -102,6 +102,14 @@ struct MonthSummary {
     var dailyAverage: Decimal { total / Decimal(max(daysCounted, 1)) }
     var largest: Expense? { expenses.max { $0.amount < $1.amount } }
 
+    /// What is left of `budget` for each day from today to the end of the month, today included.
+    /// Nil for another month or when nothing is left.
+    func dailyAllowance(of budget: Decimal, now: Date = .now, calendar: Calendar = .current) -> Decimal? {
+        guard interval.containsHalfOpen(now), budget > total else { return nil }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: interval.end).day ?? 1
+        return (budget - total) / Decimal(max(days, 1))
+    }
+
     /// A main category's total includes its subcategories.
     func spent(in category: ExpenseCategory) -> Decimal {
         let main = slices.first { $0.id == category.mainCategory.persistentModelID }
