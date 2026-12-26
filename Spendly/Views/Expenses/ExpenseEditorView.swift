@@ -30,8 +30,8 @@ struct ExpenseEditorView: View {
     @State private var amountText: String
     @State private var title: String
     @State private var date: Date
-    @State private var category: ExpenseCategory?
-    @State private var subcategory: ExpenseCategory?
+    @State private var selection: CategorySelection
+    @State private var titleIndex: TitleIndex?
     @State private var paymentMethod: PaymentMethod
     @State private var recurrence: Recurrence
     @State private var tags: [String]
@@ -56,9 +56,8 @@ struct ExpenseEditorView: View {
         _amountText = State(initialValue: source.map { AmountParser.string(from: $0.amount) } ?? "")
         _title = State(initialValue: source?.title ?? "")
         _date = State(initialValue: isEdit ? (source?.date ?? .now) : .now)
-        let initial = source?.category ?? presetCategory
-        _category = State(initialValue: initial?.mainCategory)
-        _subcategory = State(initialValue: initial?.isSubcategory == true ? initial : nil)
+        _selection = State(initialValue: CategorySelection(source?.category ?? presetCategory,
+                                                          isPicked: source != nil || presetCategory != nil))
         _paymentMethod = State(initialValue: source?.paymentMethod ?? .card)
         _recurrence = State(initialValue: isEdit ? (source?.recurrence ?? .never) : .never)
         _tags = State(initialValue: source?.tags ?? [])
@@ -69,6 +68,9 @@ struct ExpenseEditorView: View {
         if case .edit(let expense) = route { return expense }
         return nil
     }
+
+    private var category: ExpenseCategory? { selection.category }
+    private var subcategory: ExpenseCategory? { selection.subcategory }
 
     private var mainCategories: [ExpenseCategory] { categories.filter { !$0.isSubcategory } }
 
@@ -132,15 +134,10 @@ struct ExpenseEditorView: View {
                 }
             }
             .sheet(isPresented: $showNewCategory) {
-                CategoryEditorView(category: nil) { newCategory in
-                    category = newCategory
-                    subcategory = nil
-                }
+                CategoryEditorView(category: nil) { selection.pick($0) }
             }
             .sheet(isPresented: $showNewSubcategory) {
-                SubcategoryEditorView(subcategory: nil, parent: category) { newSubcategory in
-                    subcategory = newSubcategory
-                }
+                SubcategoryEditorView(subcategory: nil, parent: category) { selection.pick($0) }
             }
             .confirmationDialog("Delete this expense?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive, action: deleteExpense)
@@ -148,9 +145,12 @@ struct ExpenseEditorView: View {
                 Text(editingExpense?.recurrence == .never ? "This cannot be undone." : "This also stops the repeat. It cannot be undone.")
             }
             .onAppear {
-                if case .new = route, category == nil {
-                    category = mainCategories.first
-                }
+                guard case .new = route, titleIndex == nil else { return }
+                titleIndex = TitleIndex(allExpenses)
+            }
+            .onChange(of: title) { _, newValue in
+                guard let titleIndex else { return }
+                withAnimation(.snappy) { selection.suggest(for: newValue, from: titleIndex) }
             }
             .task {
                 guard case .new = route else { return }
@@ -202,8 +202,7 @@ struct ExpenseEditorView: View {
                 ForEach(mainCategories) { item in
                     CategoryChoice(category: item, isSelected: category == item) {
                         withAnimation(.snappy) {
-                            if category != item { subcategory = nil }
-                            category = item
+                            selection.pick(category == item ? subcategory ?? item : item)
                         }
                     }
                 }
@@ -236,6 +235,8 @@ struct ExpenseEditorView: View {
         } footer: {
             if category == nil {
                 Text("No category selected. This expense will be Uncategorized.")
+            } else if let suggestedFrom = selection.suggestedFrom {
+                Text("Suggested from your earlier “\(suggestedFrom)”.")
             }
         }
     }
@@ -246,10 +247,10 @@ struct ExpenseEditorView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             FlowLayout(spacing: 6) {
-                subcategoryChip("None", isSelected: subcategory == nil) { subcategory = nil }
+                subcategoryChip("None", isSelected: subcategory == nil) { selection.pick(main) }
                 ForEach(main.sortedSubcategories) { item in
                     subcategoryChip(item.name, icon: item.iconName, isSelected: subcategory == item) {
-                        subcategory = item
+                        selection.pick(item)
                     }
                 }
                 Button { showNewSubcategory = true } label: {
@@ -353,7 +354,7 @@ struct ExpenseEditorView: View {
         target.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         target.amount = amount
         target.date = date
-        target.category = subcategory ?? category
+        target.category = selection.selected
         target.paymentMethod = paymentMethod
         target.tags = tags
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
