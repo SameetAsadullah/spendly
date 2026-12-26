@@ -376,27 +376,12 @@ struct ExpenseEditorView: View {
 
     private func save() {
         guard let amount, amount > 0 else { return }
-        let target: Expense
-        if let editingExpense {
-            target = editingExpense
-        } else {
-            target = Expense()
-            context.insert(target)
-        }
-        // Before the date changes: the result depends on the stored one.
-        target.recurrenceRaw = target.recurrenceRaw(on: date, repeating: recurrence)
-        target.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        target.amount = amount
-        target.date = date
-        target.category = selection.selected
-        target.paymentMethod = paymentMethod
-        target.tags = tags
-        target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        try? context.save()
+        let draft = ExpenseDraft(title: title, amount: amount, date: date, category: selection.selected,
+                                 paymentMethod: paymentMethod, recurrence: recurrence, tags: tags, notes: notes)
+        _ = try? draft.save(into: editingExpense, in: context)
         if editingExpense == nil {
             PaymentDefault.remember(paymentMethod, in: .standard)
         }
-        RecurringExpenseProcessor.process(in: context)
         dismiss()
     }
 

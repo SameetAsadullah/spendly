@@ -1,17 +1,20 @@
 import SwiftData
 import SwiftUI
 
-@main
-struct SpendlyApp: App {
-    @AppStorage(AppSettings.appearanceKey) private var appearance: Appearance = .system
-
-    private let container: ModelContainer = {
+extension ModelContainer {
+    /// The one store of the process, shared by the app and its shortcuts.
+    static let app: ModelContainer = {
         do {
             return try .spendly()
         } catch {
             fatalError("Could not open the expense store: \(error)")
         }
     }()
+}
+
+@main
+struct SpendlyApp: App {
+    @AppStorage(AppSettings.appearanceKey) private var appearance: Appearance = .system
 
     var body: some Scene {
         WindowGroup {
@@ -19,6 +22,6 @@ struct SpendlyApp: App {
                 .appLock()
                 .preferredColorScheme(appearance.colorScheme)
         }
-        .modelContainer(container)
+        .modelContainer(.app)
     }
 }

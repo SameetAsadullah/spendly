@@ -96,6 +96,12 @@ Xcode → Window → Devices and Simulators.
   shows its budget.
 - Export the filtered results to CSV
 
+**Shortcuts and the Action button**
+- **Add Expense** opens the app on a new expense. With the app lock on, it waits until you unlock.
+  When a sheet is already open, it stays as it is.
+- **Log Expense** saves an amount, with an optional title and category, without opening the app.
+  With no category, it uses the one that the title suggests.
+
 **Categories**
 - Create custom categories with a name, color (palette or custom) and SF Symbol icon
 - Subcategories, one level deep, such as Coffee or Fuel. A subcategory uses the color of its
@@ -124,6 +130,7 @@ Spendly/
 ├── Models/                       Expense, ExpenseCategory, PaymentMethod, Recurrence, versioned schema
 ├── Filtering/ExpenseFilter.swift Filter, sort and date-preset logic
 ├── Services/                     Recurring processor, CSV export, default categories, device authentication
+├── Intents/                      App Shortcuts: Add Expense and Log Expense
 ├── Utilities/                    Settings keys, formatting, theme, preview data
 ├── Views/
 │   ├── RootView.swift            Tab bar

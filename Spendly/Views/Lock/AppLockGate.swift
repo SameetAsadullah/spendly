@@ -1,5 +1,17 @@
 import SwiftUI
 
+private struct CoveredByLockKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True while the app lock hides the app, so nothing new should open.
+    var isCoveredByLock: Bool {
+        get { self[CoveredByLockKey.self] }
+        set { self[CoveredByLockKey.self] = newValue }
+    }
+}
+
 /// Blurs the app and covers it with the lock overlay while it is locked, and in the app switcher,
 /// when the app lock is on.
 struct AppLockGate: ViewModifier {
@@ -20,6 +32,7 @@ struct AppLockGate: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.isCoveredByLock, isCovered)
             .coveredByLock(isCovered)
             .onChange(of: isCovered, initial: true) { _, covered in
                 if covered {

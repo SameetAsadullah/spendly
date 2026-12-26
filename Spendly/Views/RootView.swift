@@ -26,7 +26,10 @@ struct RootView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isCoveredByLock) private var isCoveredByLock
     @State private var selection: AppTab = .overview
+    @State private var showsNewExpense = false
+    private let requests = ShortcutRequests.shared
 
     var body: some View {
         TabView(selection: $selection) {
@@ -51,6 +54,13 @@ struct RootView: View {
                 .tag(AppTab.settings)
         }
         .environment(\.selectTab, SelectTabAction { selection = $0 })
+        // The editor raises the keyboard, which would be above the lock, so it waits for the unlock.
+        .onChange(of: requests.wantsNewExpense && !isCoveredByLock, initial: true) { _, isDue in
+            if isDue { openNewExpense() }
+        }
+        .sheet(isPresented: $showsNewExpense) {
+            ExpenseEditorView(route: .new)
+        }
         .task {
             DefaultCategories.seedIfNeeded(in: context)
             RecurringExpenseProcessor.process(in: context)
@@ -59,6 +69,22 @@ struct RootView: View {
             if phase == .active {
                 RecurringExpenseProcessor.process(in: context)
             }
+        }
+    }
+
+    /// Leaves an open sheet as it is, so nothing typed is lost.
+    private func openNewExpense() {
+        requests.wantsNewExpense = false
+        let isSheetOpen = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .filter { $0.windowLevel == .normal }
+            .contains {
+                let presented = $0.rootViewController?.presentedViewController
+                return presented != nil && !(presented is UISearchController)
+            }
+        if !isSheetOpen {
+            showsNewExpense = true
         }
     }
 }
