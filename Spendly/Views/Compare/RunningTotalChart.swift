@@ -49,9 +49,11 @@ struct RunningTotalChart: View {
                 .symbolSize(80)
             }
         }
-        .chartXScale(domain: -0.5...(Double(dayCount) - 0.5))
+        // The padding keeps the first and last labels, centred on their day, inside the chart.
+        .chartXScale(domain: 0...Double(dayCount - 1), range: .plotDimension(startPadding: 16, endPadding: 16))
         .chartXAxis {
-            AxisMarks(values: labelDays.map(Double.init)) { value in
+            // The default preset starts a label at its value instead of centring it.
+            AxisMarks(preset: .aligned, values: labelDays.map(Double.init)) { value in
                 AxisValueLabel(anchor: .top) {
                     if let day = value.as(Double.self) {
                         Text(label(forDay: Int(day)))

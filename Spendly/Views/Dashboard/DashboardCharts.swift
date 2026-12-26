@@ -108,8 +108,9 @@ struct DailySpendingChart: View {
         }
         .chartXScale(domain: interval.start...interval.end)
         .chartXAxis {
-            AxisMarks(values: labelDays) { _ in
-                AxisValueLabel(format: .dateTime.day(), centered: true)
+            // A day's bar is centred on its noon.
+            AxisMarks(preset: .aligned, values: labelDays.map { $0.addingTimeInterval(43_200) }) { _ in
+                AxisValueLabel(format: .dateTime.day(), anchor: .top)
             }
         }
         .currencyYAxis(currency, isVisible: !hidesAmounts)
