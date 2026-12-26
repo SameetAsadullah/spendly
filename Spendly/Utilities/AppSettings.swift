@@ -8,6 +8,7 @@ enum AppSettings {
     static let appLockKey = "appLockEnabled"
     static let hidesHeroAmountsKey = "hidesHeroAmounts"
     static let spendingModeKey = "overviewSpendingMode"
+    static let lastPaymentMethodKey = "lastPaymentMethod"
 
     static var defaultCurrency: String {
         Locale.current.currency?.identifier ?? "USD"

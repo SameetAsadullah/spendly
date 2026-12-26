@@ -147,6 +147,7 @@ struct ExpenseEditorView: View {
             .onAppear {
                 guard case .new = route, titleIndex == nil else { return }
                 titleIndex = TitleIndex(allExpenses)
+                paymentMethod = PaymentDefault.method(for: allExpenses, defaults: .standard)
             }
             .onChange(of: title) { _, newValue in
                 guard let titleIndex else { return }
@@ -359,6 +360,9 @@ struct ExpenseEditorView: View {
         target.tags = tags
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         try? context.save()
+        if editingExpense == nil {
+            PaymentDefault.remember(paymentMethod, in: .standard)
+        }
         RecurringExpenseProcessor.process(in: context)
         dismiss()
     }

@@ -84,6 +84,7 @@ Xcode → Window → Devices and Simulators.
 - Fields: amount, title, date and time, category and subcategory, payment method, tags, notes,
   repeat
 - A new expense starts with no category. A title that you used before suggests its category.
+  It starts with the payment method of the expense you saved last.
 - Recurring expenses (daily, weekly, every 2 weeks, monthly, yearly) are created automatically when due
 - Search across title, notes, category, tags, payment method and amount
 - Filters: date period (presets or custom range), categories and subcategories (several at once,
