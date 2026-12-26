@@ -21,7 +21,7 @@ extension EnvironmentValues {
 
 struct RootView: View {
     enum AppTab: Hashable {
-        case overview, expenses, categories, loans, settings
+        case overview, expenses, loans, categories, settings
     }
 
     @Environment(\.modelContext) private var context
@@ -41,13 +41,13 @@ struct RootView: View {
                 .tabItem { Label("Expenses", systemImage: "list.bullet") }
                 .tag(AppTab.expenses)
 
-            CategoryListView()
-                .tabItem { Label("Categories", systemImage: "square.grid.2x2.fill") }
-                .tag(AppTab.categories)
-
             LoansView()
                 .tabItem { Label("Loans", systemImage: "arrow.left.arrow.right") }
                 .tag(AppTab.loans)
+
+            CategoryListView()
+                .tabItem { Label("Categories", systemImage: "square.grid.2x2.fill") }
+                .tag(AppTab.categories)
 
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
