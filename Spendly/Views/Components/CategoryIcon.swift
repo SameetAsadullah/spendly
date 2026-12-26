@@ -103,6 +103,8 @@ struct RemovableChip: View {
 }
 
 struct StatTile: View {
+    /// Symbols differ in height, which would move the values out of line.
+    @ScaledMetric(relativeTo: .subheadline) private var iconHeight: CGFloat = 20
     let icon: String
     let value: String
     let label: String
@@ -113,6 +115,7 @@ struct StatTile: View {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
+                .frame(height: iconHeight)
             Text(value)
                 .font(.tileAmount)
                 .monospacedDigit()
