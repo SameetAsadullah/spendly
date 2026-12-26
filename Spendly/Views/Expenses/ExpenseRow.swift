@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ExpenseRow: View {
     enum Style {
-        /// With the payment method, and "Yesterday" or the date under the amount.
+        /// With the payment method, and the time for today's expenses.
         case detailed
         /// For the expense list: one line of details, without the payment method.
         case compact
@@ -11,8 +11,6 @@ struct ExpenseRow: View {
     let expense: Expense
     let currency: String
     var style = Style.detailed
-    /// False when the list shows the date beside the row.
-    var showsDay = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.hidesAmounts) private var hidesAmounts
@@ -24,10 +22,10 @@ struct ExpenseRow: View {
         let isLarge = dynamicTypeSize.isAccessibilitySize
         let isCompact = style == .compact
 
-        HStack(alignment: isLarge ? .top : .center, spacing: isCompact ? 10 : 12) {
-            CategoryIcon(category: expense.category, size: isCompact ? 36 : 42)
+        HStack(alignment: isLarge ? .top : .center, spacing: 12) {
+            CategoryIcon(category: expense.category, size: isCompact ? 40 : 42)
 
-            VStack(alignment: .leading, spacing: isCompact ? 1 : 3) {
+            VStack(alignment: .leading, spacing: isCompact ? 2 : 3) {
                 Text(expense.displayTitle)
                     .font(isCompact ? .callout.weight(.medium) : .body.weight(.medium))
                     .foregroundStyle(Color.primary)
@@ -85,18 +83,16 @@ struct ExpenseRow: View {
     }
 
     private func amountAndDate(alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 3) {
+        VStack(alignment: alignment, spacing: style == .compact ? 2 : 3) {
             Text(expense.amount.formattedCurrency(currency, hidden: hidesAmounts))
                 .font(style == .compact ? .callout.weight(.semibold) : .body.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .accessibilityLabel(hidesAmounts ? "Amount hidden" : expense.amount.formattedCurrency(currency))
-            if showsDay {
-                Text(dateText)
-                    .font(.caption)
-                    .foregroundStyle(detailColor)
-            }
+            Text(dateText)
+                .font(.caption)
+                .foregroundStyle(detailColor)
         }
     }
 
@@ -104,7 +100,7 @@ struct ExpenseRow: View {
         let calendar = Calendar.current
         let date = expense.date
         if calendar.isDateInToday(date) {
-            return date.formatted(date: .omitted, time: .shortened)
+            return style == .compact ? "Today" : date.formatted(date: .omitted, time: .shortened)
         }
         if calendar.isDateInYesterday(date) {
             return "Yesterday"

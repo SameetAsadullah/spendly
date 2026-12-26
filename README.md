@@ -89,7 +89,7 @@ Xcode → Window → Devices and Simulators.
   It starts with the payment method of the expense you saved last.
 - A new expense offers chips for up to 6 titles used often in the last 90 days, to fill it with one tap
 - Recurring expenses (daily, weekly, every 2 weeks, monthly, yearly) are created automatically when due
-- A tab for each month and All time, one-tap category chips, and one list with the dates beside it
+- A tab for each month and All time, one-tap category chips, and one list with the date under each amount
 - The total stays above the tab bar, with the change against the month before, or the monthly
   average for All time. Its eye button hides the amounts here and on the Overview.
 - Search across title, notes, category, tags, payment method and amount, in every month

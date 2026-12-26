@@ -24,8 +24,6 @@ struct ExpenseListView: View {
     private var categories: [ExpenseCategory]
     @AppStorage(AppSettings.currencyKey) private var currency = AppSettings.defaultCurrency
     @AppStorage(AppSettings.hidesHeroAmountsKey) private var hidesAmounts = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title3) private var dateWidth = 48.0
 
     let title: String
     /// The Expenses tab picks its month and category on the page. Lists opened from other screens arrive filtered.
@@ -220,12 +218,8 @@ struct ExpenseListView: View {
         let isByDay = filter.sort.grouping == .day
         return ForEach(sections) { section in
             Section {
-                ForEach(Array(section.items.enumerated()), id: \.element.persistentModelID) { index, expense in
-                    if isByDay {
-                        dayRow(for: expense, at: index, in: section.items)
-                    } else {
-                        row(for: expense, showsDay: true)
-                    }
+                ForEach(section.items) { expense in
+                    row(for: expense)
                 }
             } header: {
                 if sections.count > 1 || !isByDay {
@@ -242,38 +236,6 @@ struct ExpenseListView: View {
                 }
             }
         }
-    }
-
-    /// The first expense of a day has the date beside it. At the largest text sizes the date sits in the row instead.
-    @ViewBuilder
-    private func dayRow(for expense: Expense, at index: Int, in items: [Expense]) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            row(for: expense, showsDay: true)
-        } else {
-            let calendar = Calendar.current
-            let startsDay = index == 0 || !calendar.isDate(items[index - 1].date, inSameDayAs: expense.date)
-            let endsDay = index == items.count - 1 || !calendar.isDate(items[index + 1].date, inSameDayAs: expense.date)
-            row(for: expense, showsDay: false, showsDate: startsDay)
-                .listRowInsets(EdgeInsets(top: 7, leading: 0, bottom: 7, trailing: 14))
-                .alignmentGuide(.listRowSeparatorLeading) { _ in endsDay ? 0 : dateWidth }
-                .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 14 }
-        }
-    }
-
-    private func dateLabel(_ date: Date) -> some View {
-        let isToday = Calendar.current.isDateInToday(date)
-        return VStack(spacing: 0) {
-            Text(date.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.caption2.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
-            Text(date.formatted(.dateTime.day()))
-                .font(.title3.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(isToday ? Color.accentColor : Color.primary)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
     }
 
     private func budgetCard(for category: ExpenseCategory) -> some View {
@@ -307,23 +269,14 @@ struct ExpenseListView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func row(for expense: Expense, showsDay: Bool, showsDate: Bool = false) -> some View {
+    private func row(for expense: Expense) -> some View {
         Button {
             editorRoute = .edit(expense)
         } label: {
-            HStack(spacing: 0) {
-                if !showsDay {
-                    ZStack {
-                        if showsDate { dateLabel(expense.date) }
-                    }
-                    .frame(width: dateWidth)
-                    .accessibilityHidden(true)
-                }
-                ExpenseRow(expense: expense, currency: currency, style: .compact, showsDay: showsDay)
-            }
-            .contentShape(Rectangle())
+            ExpenseRow(expense: expense, currency: currency, style: .compact)
         }
-        .accessibilityValue(showsDay ? "" : DayTitle.string(for: expense.date))
+        .listRowInsets(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
+        .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 16 }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // The first action sits at the screen edge, so the order reads Edit, Duplicate, Delete.
             // Not a destructive role: that removes the row before the user confirms.
