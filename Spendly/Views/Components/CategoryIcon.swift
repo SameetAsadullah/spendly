@@ -58,6 +58,7 @@ struct Chip: View {
     /// Icon colour while not selected, for example a category colour.
     var iconTint: Color?
     var isSelected = false
+    var background = Color(.tertiarySystemFill)
 
     var body: some View {
         HStack(spacing: 5) {
@@ -71,7 +72,7 @@ struct Chip: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .foregroundStyle(isSelected ? Color.white : Color.primary)
-        .background(isSelected ? Theme.brandFill : Color(.tertiarySystemFill), in: Capsule())
+        .background(isSelected ? Theme.brandFill : background, in: Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

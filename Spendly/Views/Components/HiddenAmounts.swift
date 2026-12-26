@@ -5,7 +5,7 @@ private struct HidesAmountsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Masks money amounts. Only the Overview sets it.
+    /// Masks money amounts. The Overview and the expense lists set it, from the same setting.
     var hidesAmounts: Bool {
         get { self[HidesAmountsKey.self] }
         set { self[HidesAmountsKey.self] = newValue }

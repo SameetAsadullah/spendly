@@ -11,6 +11,8 @@ enum Theme {
     static let brand = Color(hex: "#4F46E5")
     /// #4F46E5 in both themes, for surfaces with white text. AccentColor is too light in dark mode for that.
     static let brandFill = Color("BrandFill")
+    /// The bar with the total on the expense list. White text sits on it in both themes.
+    static let totalBar = Color(hex: "#312E81")
     static let uncategorized = Color(hex: "#8395A7")
 
     enum Radius {
@@ -35,6 +37,7 @@ extension Font {
     static let editorCurrencySymbol = Font.system(size: 30, weight: .semibold, design: .rounded)
     static let heroAmount = Font.system(size: 42, weight: .bold, design: .rounded)
     static let listTotalAmount = Font.system(size: 28, weight: .bold, design: .rounded)
+    static let barTotalAmount = Font.system(size: 24, weight: .bold, design: .rounded)
     static let tileAmount = Font.system(size: 20, weight: .bold, design: .rounded)
 }
 

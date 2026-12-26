@@ -62,7 +62,7 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 96)
-                // Inside the stack, so pushed screens keep their amounts.
+                // Inside the stack, so pushed screens keep their amounts. Expense lists have their own eye button.
                 .environment(\.hidesAmounts, hidesAmounts)
             }
             .background(Color(.systemGroupedBackground))
@@ -370,7 +370,7 @@ struct DashboardView: View {
                 Button {
                     editorRoute = .edit(expense)
                 } label: {
-                    ExpenseRow(expense: expense, currency: currency, showsDay: true)
+                    ExpenseRow(expense: expense, currency: currency)
                 }
                 .buttonStyle(.plain)
                 if expense.persistentModelID != recent.last?.persistentModelID {

@@ -178,10 +178,15 @@ struct ExpenseFilter: Equatable {
     }
 
     /// Clears every filter but keeps the search text and sort order.
-    mutating func clearFilters() {
+    mutating func clearFilters(keepingDates: Bool = false) {
         var fresh = ExpenseFilter()
         fresh.searchText = searchText
         fresh.sort = sort
+        if keepingDates {
+            fresh.datePreset = datePreset
+            fresh.customStart = customStart
+            fresh.customEnd = customEnd
+        }
         self = fresh
     }
 

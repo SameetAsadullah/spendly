@@ -360,7 +360,7 @@ struct CategoryDetailView: View {
                 Button {
                     expenseRoute = .edit(expense)
                 } label: {
-                    ExpenseRow(expense: expense, currency: currency, showsDay: true)
+                    ExpenseRow(expense: expense, currency: currency)
                 }
                 .buttonStyle(.plain)
                 if expense.persistentModelID != recent.last?.persistentModelID {

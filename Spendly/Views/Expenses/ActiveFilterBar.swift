@@ -6,9 +6,14 @@ struct ActiveFilterBar: View {
     @Binding var filter: ExpenseFilter
     let categories: [ExpenseCategory]
     let currency: String
+    /// Leaves out what the month tabs and category chips above it already show.
+    var isBelowTabs = false
 
     private var categoryChips: [CategoryFilterChip] {
-        filter.categoryChips(in: categories)
+        filter.categoryChips(in: categories).filter { chip in
+            if case .whole = chip.scope { return !isBelowTabs }
+            return true
+        }
     }
 
     private var selectedMethods: [PaymentMethod] {
@@ -17,7 +22,7 @@ struct ActiveFilterBar: View {
 
     var body: some View {
         FlowLayout(spacing: 8) {
-            if filter.datePreset != .allTime {
+            if filter.datePreset != .allTime, !isBelowTabs {
                 RemovableChip(text: filter.dateLabel, icon: "calendar") {
                     filter.datePreset = .allTime
                 }
@@ -27,7 +32,7 @@ struct ActiveFilterBar: View {
                     filter.remove(chip)
                 }
             }
-            if filter.includeUncategorized {
+            if filter.includeUncategorized, !isBelowTabs {
                 RemovableChip(text: "Uncategorized", icon: "questionmark", tint: Theme.uncategorized) {
                     filter.includeUncategorized = false
                 }
@@ -54,10 +59,13 @@ struct ActiveFilterBar: View {
                 }
             }
             Button("Clear all") {
-                filter.clearFilters()
+                filter.clearFilters(keepingDates: isBelowTabs)
             }
+            // The default style in a List row makes the whole row a button.
+            .buttonStyle(.borderless)
             .font(.footnote.weight(.semibold))
             .padding(.leading, 4)
+            .padding(.vertical, 6)
         }
     }
 }

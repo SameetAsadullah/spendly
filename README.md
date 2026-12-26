@@ -63,7 +63,7 @@ Xcode → Window → Devices and Simulators.
 
 **Overview**
 - Month switcher, total spent, and the change against the previous month
-- An eye button that hides the amounts on the summary card
+- An eye button that hides the amounts on the Overview and in expense lists
 - Overall monthly budget progress, with what is left for each remaining day
 - Spending chart: the running total against the month before, daily spending with an average line,
   or totals for the last 6 months
@@ -89,11 +89,14 @@ Xcode → Window → Devices and Simulators.
   It starts with the payment method of the expense you saved last.
 - A new expense offers chips for up to 6 titles used often in the last 90 days, to fill it with one tap
 - Recurring expenses (daily, weekly, every 2 weeks, monthly, yearly) are created automatically when due
-- Search across title, notes, category, tags, payment method and amount
+- A tab for each month and All time, one-tap category chips, and one list with the dates beside it
+- The total stays above the tab bar, with the change against the month before, or the monthly
+  average for All time. Its eye button hides the amounts here and on the Overview.
+- Search across title, notes, category, tags, payment method and amount, in every month
 - Filters: date period (presets or custom range), categories and subcategories (several at once,
   including Uncategorized), amount range, payment methods, tags, and recurring only
-- Active filters show as removable chips
-- Sort by date, amount, title or category, with section headers and totals for each section
+- Other active filters show as removable chips
+- Sort by date, amount, title or category, with a total for each month or category
 - Expenses in a subcategory show its path, such as Food & Dining › Coffee. A list for one category
   shows its budget.
 - Export the filtered results to CSV
