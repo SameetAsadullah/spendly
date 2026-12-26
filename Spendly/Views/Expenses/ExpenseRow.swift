@@ -31,7 +31,7 @@ struct ExpenseRow: View {
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
                 .lineLimit(isLarge ? 2 : 1)
 
                 if !expense.tags.isEmpty {
@@ -65,7 +65,7 @@ struct ExpenseRow: View {
                 .foregroundStyle(Color.primary)
             Text(dateText)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
         }
     }
 
