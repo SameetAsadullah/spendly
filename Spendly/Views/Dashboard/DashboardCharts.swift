@@ -219,6 +219,9 @@ struct AverageRule: ChartContent {
                 Text("avg \(average.formattedCurrency(currency, fractionDigits: 0, hidden: hidden))")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.orange)
+                    .padding(.horizontal, 4)
+                    // Keeps the label readable over a tall bar.
+                    .background(Color(.secondarySystemGroupedBackground).opacity(0.9), in: Capsule())
             }
     }
 }
