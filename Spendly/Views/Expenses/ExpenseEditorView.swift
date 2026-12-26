@@ -40,6 +40,7 @@ struct ExpenseEditorView: View {
     @State private var showNewCategory = false
     @State private var showNewSubcategory = false
     @State private var confirmDelete = false
+    @State private var saveError: Error?
     @FocusState private var amountFocused: Bool
 
     init(route: ExpenseEditorRoute, presetCategory: ExpenseCategory? = nil) {
@@ -148,6 +149,7 @@ struct ExpenseEditorView: View {
             } message: {
                 Text(editingExpense?.recurrence == .never ? "This cannot be undone." : "This also stops the repeat. It cannot be undone.")
             }
+            .saveErrorAlert($saveError)
             .onAppear {
                 guard case .new = route, titleIndex == nil else { return }
                 titleIndex = TitleIndex(allExpenses)
@@ -378,7 +380,12 @@ struct ExpenseEditorView: View {
         guard let amount, amount > 0 else { return }
         let draft = ExpenseDraft(title: title, amount: amount, date: date, category: selection.selected,
                                  paymentMethod: paymentMethod, recurrence: recurrence, tags: tags, notes: notes)
-        _ = try? draft.save(into: editingExpense, in: context)
+        do {
+            try draft.save(into: editingExpense, in: context)
+        } catch {
+            saveError = error
+            return
+        }
         if editingExpense == nil {
             PaymentDefault.remember(paymentMethod, in: .standard)
         }
@@ -388,7 +395,12 @@ struct ExpenseEditorView: View {
     private func deleteExpense() {
         guard let editingExpense else { return }
         context.delete(editingExpense)
-        try? context.save()
+        do {
+            try context.saveOrRollBack()
+        } catch {
+            saveError = error
+            return
+        }
         dismiss()
     }
 }

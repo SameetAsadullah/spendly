@@ -31,7 +31,7 @@ struct ExpenseDraft {
         target.paymentMethod = paymentMethod
         target.tags = tags
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        try context.save()
+        try context.saveOrRollBack()
         RecurringExpenseProcessor.process(in: context)
         return target
     }

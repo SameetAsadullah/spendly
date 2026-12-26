@@ -22,6 +22,7 @@ struct LoanEditorView: View {
     @State private var reminder: LoanReminder
     @State private var notes: String
     @State private var confirmDelete = false
+    @State private var saveError: Error?
     @State private var notificationsDenied = false
     @FocusState private var amountFocused: Bool
 
@@ -184,6 +185,7 @@ struct LoanEditorView: View {
             } message: {
                 Text("Its payments are deleted too. Your expenses do not change.")
             }
+            .saveErrorAlert($saveError)
             // Runs again on return from the Settings app.
             .task(id: scenePhase) {
                 let settings = await UNUserNotificationCenter.current().notificationSettings()
@@ -276,7 +278,12 @@ struct LoanEditorView: View {
         target.reminder = hasDueDate ? reminder : .none
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         target.changeAmount(to: amount)
-        try? context.save()
+        do {
+            try context.saveOrRollBack()
+        } catch {
+            saveError = error
+            return
+        }
         Task { await LoanReminders.schedule(for: target, currency: currency) }
         dismiss()
     }
@@ -285,7 +292,13 @@ struct LoanEditorView: View {
         guard let editingLoan else { return }
         LoanReminders.cancel(for: editingLoan)
         context.delete(editingLoan)
-        try? context.save()
+        do {
+            try context.saveOrRollBack()
+        } catch {
+            saveError = error
+            Task { await LoanReminders.schedule(for: editingLoan, currency: currency) }
+            return
+        }
         dismiss()
         onDelete()
     }

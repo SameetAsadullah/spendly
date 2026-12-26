@@ -79,4 +79,25 @@ struct ExpenseDraftTests {
         let reopened = try ModelContainer.spendly(url: url)
         #expect(try ExpenseCategory.inMenuOrder(in: reopened.mainContext).map(\.shortcutID) == [first])
     }
+
+    @Test func aFailedSaveThrowsAndLeavesNothingBehind() throws {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        defer {
+            for suffix in ["", "-shm", "-wal"] {
+                try? FileManager.default.removeItem(atPath: url.path + suffix)
+            }
+        }
+        do {
+            let writable = try ModelContainer.spendly(url: url)
+            try writable.mainContext.save()
+        }
+        let readOnly = try ModelContainer(
+            for: Schema(versionedSchema: SpendlySchemaV3.self),
+            configurations: ModelConfiguration(url: url, allowsSave: false)
+        )
+        let draft = ExpenseDraft(title: "Latte", amount: 4, date: .now, category: nil, paymentMethod: .cash)
+
+        #expect(throws: (any Error).self) { try draft.save(in: readOnly.mainContext) }
+        #expect(!readOnly.mainContext.hasChanges)
+    }
 }
