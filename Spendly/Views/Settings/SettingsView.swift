@@ -1,22 +1,49 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query private var categories: [ExpenseCategory]
     @AppStorage(AppSettings.currencyKey) private var currency = AppSettings.defaultCurrency
     @AppStorage(AppSettings.monthlyBudgetKey) private var storedMonthlyBudget = 0.0
     @AppStorage(AppSettings.appearanceKey) private var appearance: Appearance = .system
     @AppStorage(AppSettings.appLockKey) private var appLockEnabled = false
+    @AppStorage(AppSettings.budgetAlertsKey) private var budgetAlertsEnabled = false
 
     @State private var confirmDeleteAll = false
+    @State private var notificationsDenied = false
 
     private var budgetBinding: Binding<Decimal?> {
         Binding(
             get: { storedMonthlyBudget > 0 ? Decimal(roundTripping: storedMonthlyBudget) : nil },
             set: { storedMonthlyBudget = max($0 ?? 0, 0).doubleValue }
         )
+    }
+
+    /// Turning the alerts on records where the budgets stand, so only later changes alert.
+    private var budgetAlertsBinding: Binding<Bool> {
+        Binding(
+            get: { budgetAlertsEnabled },
+            set: { isOn in
+                if isOn {
+                    BudgetAlerts.record(in: context)
+                    Task {
+                        let center = UNUserNotificationCenter.current()
+                        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                        await refreshNotificationStatus()
+                    }
+                }
+                budgetAlertsEnabled = isOn
+            }
+        )
+    }
+
+    private func refreshNotificationStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsDenied = settings.authorizationStatus == .denied
     }
 
     /// Turning the lock on asks for authentication first, so a failing method cannot lock the user out.
@@ -75,6 +102,16 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(isOn: budgetAlertsBinding) {
+                        SettingsLabel("Budget alerts", systemImage: "bell")
+                    }
+                } footer: {
+                    Text(budgetAlertsEnabled && notificationsDenied
+                         ? "Notifications are off for Spendly, so you will not get budget alerts. Turn them on in the Settings app."
+                         : "Get a notification when a budget reaches 80% and when it is used up.")
+                }
+
+                Section {
                     Toggle(isOn: appLockBinding) {
                         SettingsLabel("Require \(DeviceAuth.methodName)", systemImage: DeviceAuth.iconName)
                     }
@@ -128,6 +165,10 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            // Runs again on return from the Settings app.
+            .task(id: scenePhase) {
+                await refreshNotificationStatus()
+            }
             .scrollDismissesKeyboard(.interactively)
             .alert("Delete All Expenses?", isPresented: $confirmDeleteAll) {
                 Button("Cancel", role: .cancel) {}

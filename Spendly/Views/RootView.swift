@@ -63,12 +63,18 @@ struct RootView: View {
         }
         .task {
             DefaultCategories.seedIfNeeded(in: context)
-            RecurringExpenseProcessor.process(in: context)
+            addDueRepeats()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                RecurringExpenseProcessor.process(in: context)
+                addDueRepeats()
             }
+        }
+    }
+
+    private func addDueRepeats() {
+        if RecurringExpenseProcessor.process(in: context) > 0 {
+            Task { await BudgetAlerts.check(in: context) }
         }
     }
 

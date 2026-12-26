@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 extension ModelContainer {
     /// The one store of the process, shared by the app and its shortcuts.
@@ -15,6 +16,10 @@ extension ModelContainer {
 @main
 struct SpendlyApp: App {
     @AppStorage(AppSettings.appearanceKey) private var appearance: Appearance = .system
+
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+    }
 
     var body: some Scene {
         WindowGroup {

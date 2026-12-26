@@ -6,10 +6,12 @@ import SwiftData
 enum RecurringExpenseProcessor {
     static let maxOccurrencesPerRun = 400
 
-    static func process(in context: ModelContext, now: Date = .now) {
+    /// Returns how many occurrences it created.
+    @discardableResult
+    static func process(in context: ModelContext, now: Date = .now) -> Int {
         let never = Recurrence.never.rawValue
         let descriptor = FetchDescriptor<Expense>(predicate: #Predicate<Expense> { $0.recurrenceRaw != never })
-        guard let recurring = try? context.fetch(descriptor), !recurring.isEmpty else { return }
+        guard let recurring = try? context.fetch(descriptor), !recurring.isEmpty else { return 0 }
 
         var created = 0
         for template in recurring {
@@ -29,5 +31,6 @@ enum RecurringExpenseProcessor {
         if created > 0 {
             try? context.save()
         }
+        return created
     }
 }

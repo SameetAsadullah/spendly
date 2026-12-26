@@ -119,6 +119,8 @@ Xcode → Window → Devices and Simulators.
 
 **Settings**
 - Currency (any ISO currency), appearance (System, Light, Dark), and overall monthly budget
+- Budget alerts, off by default: a notification when the monthly, a category or a subcategory budget
+  reaches 80% and when it is used up, without amounts
 - App lock with Face ID, Touch ID or the device passcode, at launch and when you come back to the
   app. While the app is locked, it is blurred under a frosted cover. The cover also hides open
   sheets and the app's picture in the app switcher.
@@ -131,7 +133,7 @@ Spendly/
 ├── SpendlyApp.swift              App entry point and SwiftData container
 ├── Models/                       Expense, ExpenseCategory, PaymentMethod, Recurrence, versioned schema
 ├── Filtering/ExpenseFilter.swift Filter, sort and date-preset logic
-├── Services/                     Recurring processor, CSV export, default categories, device authentication
+├── Services/                     Recurring processor, budget alerts, CSV export, default categories, device authentication
 ├── Intents/                      App Shortcuts: Add Expense and Log Expense
 ├── Utilities/                    Settings keys, formatting, theme, preview data
 ├── Views/
@@ -144,7 +146,7 @@ Spendly/
 │   ├── Lock/                     App lock: gate, frosted overlay and its window
 │   └── Components/               Shared UI (icons, chips, budget bar, stat tiles, flow layout)
 └── Assets.xcassets               App icon and accent color
-SpendlyTests/                     Swift Testing tests for subcategories, filters and migrations
+SpendlyTests/                     Swift Testing tests for calculations, filters, saving and migrations
 scripts/                          Install and auto-reinstall scripts for an iPhone
 ```
 

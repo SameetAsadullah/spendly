@@ -51,6 +51,7 @@ struct LogExpenseIntent: AppIntent {
         }
         let expense = try ExpenseDraft.quick(amount: Decimal(roundTripping: amount), title: expenseTitle ?? "",
                                              category: chosen, in: context).save(in: context)
+        await BudgetAlerts.check(in: context)
 
         let currency = UserDefaults.standard.string(forKey: AppSettings.currencyKey) ?? AppSettings.defaultCurrency
         let added = "Added \(expense.amount.formattedCurrency(currency))"

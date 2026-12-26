@@ -389,6 +389,7 @@ struct ExpenseEditorView: View {
         if editingExpense == nil {
             PaymentDefault.remember(paymentMethod, in: .standard)
         }
+        Task { await BudgetAlerts.check(in: context) }
         dismiss()
     }
 
@@ -401,6 +402,7 @@ struct ExpenseEditorView: View {
             saveError = error
             return
         }
+        Task { await BudgetAlerts.check(in: context) }
         dismiss()
     }
 }

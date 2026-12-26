@@ -9,6 +9,8 @@ enum AppSettings {
     static let hidesHeroAmountsKey = "hidesHeroAmounts"
     static let spendingModeKey = "overviewSpendingMode"
     static let lastPaymentMethodKey = "lastPaymentMethod"
+    static let budgetAlertsKey = "budgetAlertsEnabled"
+    static let budgetAlertsSentKey = "budgetAlertsSent"
 
     static var defaultCurrency: String {
         Locale.current.currency?.identifier ?? "USD"
